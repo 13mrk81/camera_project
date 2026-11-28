@@ -10,11 +10,11 @@
 
 ## Clock reconciliation
 
-- `clk8 -> clk24`: retained camera/SCCB clock.
-- New uniquely named `Gowin_PLLVR_HYPERRAM`: cloned from the original project's generated 24 MHz -> 96 MHz PLL wrapper, with its own 96 MHz IPC record.
-- HDMI PLL remains separate: 27 MHz -> 125.875 MHz; CLKDIV /5 -> 25.175 MHz.
-- HyperRAM `memory_clk` now receives `clk96`; the HyperRAM user logic clock is the IP `clk_out`.
-- HyperRAM reset and user-clock-domain reset are now qualified by the HyperRAM PLL lock, independently of HDMI PLL lock.
+- Shared camera/HyperRAM PLL: `clk8=8 MHz` -> `clk96=96 MHz` on `CLKOUT`; `CLKOUTD` with `SDIV=4` supplies `clk24=24 MHz` for GC0308 XCLK/SCCB and the HyperRAM IP reference clock.
+- HDMI PLL remains separate: `hdmi_ref_clk=27 MHz` -> `clk126=126 MHz`; CLKDIV /5 -> `clk_pixel=25.2 MHz`.
+- The selected SVO 640x480V timing has totals 800x525, so 25.2 MHz gives exactly 60 Hz.
+- HyperRAM `memory_clk` receives `clk96`; the HyperRAM user logic clock is the IP `clk_out` (nominally 48 MHz, pending confirmation in the generated-IP timing report).
+- Reset assertion is qualified by the appropriate PLL lock; reset release is synchronized separately into clk24, cam_pclk, usr_clk, and clk_pixel domains.
 
 ## Burst and memory-map consistency checks
 
@@ -39,6 +39,6 @@ This is a source-level reconciliation only. No Gowin synthesis, place-and-route,
 
 The TMDS transmitter now uses `TLVDS_OBUF` for Tang Nano 4K and routes both `O` and `OB` to top-level positive/negative ports. The `.cst` retains Sipeed's Tang Nano 4K differential-pair `IO_LOC` notation on each positive port. PA2014 clearance still requires Gowin synthesis and place-and-route confirmation.
 
-A further CDC item remains for review: top-level `rst_n` is released synchronously to `clk8` but is also used as an asynchronous reset in camera-pixel-clock logic. Reset deassertion should be synchronized independently to `cam_pclk` before treating CDC/reset closure as complete.
+The principal reset-release crossings now use domain-specific synchronizers, including the external camera PCLK domain. CDC closure is not claimed: the remaining crossings and reset paths still require review against Gowin CDC/timing reports, particularly the HyperRAM IP `usr_clk` boundary and the asynchronous camera input interface.
 
 The throughput calculation is nominal only: at 48 MHz user clock, 32 bytes per burst, and a 21-cycle command interval, the theoretical aggregate service rate is about 73.1 MB/s. A 2:1 read/write allocation gives about 48.8 MB/s read and 24.4 MB/s write, above the nominal 36.864 MB/s HDMI replay and 18.432 MB/s 30 fps camera write rates. Actual efficiency, refresh, PHY stalls, and timing margin still require measurement on the generated IP and board.
