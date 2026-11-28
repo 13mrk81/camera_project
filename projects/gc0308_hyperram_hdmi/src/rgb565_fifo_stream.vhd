@@ -7,7 +7,11 @@ use ieee.numeric_std.all;
 --
 -- Word layout is inherited from rgb565_frame_packer:
 --   [31:16] = first/left pixel, [15:0] = second/right pixel.
--- A frame_start_i pulse starts a one-shot read after the frame is available.
+--
+-- The next 32-bit word is prefetched while the second pixel of the current
+-- word is being presented. This sustains one 32-bit FIFO read per two pixel
+-- clocks after initial fill (rather than inserting a request/wait bubble for
+-- every word).
 entity rgb565_fifo_stream is
     generic (
         G_FRAME_WIDTH  : positive := 640;
@@ -38,8 +42,8 @@ architecture rtl of rgb565_fifo_stream is
 
     type state_t is (
         ST_IDLE,
-        ST_REQUEST_WORD,
-        ST_WAIT_WORD,
+        ST_REQUEST_FIRST,
+        ST_WAIT_FIRST,
         ST_PIXEL_0,
         ST_PIXEL_1,
         ST_DONE
@@ -47,9 +51,13 @@ architecture rtl of rgb565_fifo_stream is
 
     signal state            : state_t := ST_IDLE;
     signal word_reg         : std_logic_vector(31 downto 0) := (others => '0');
-    signal pixel_count      : natural range 0 to C_TOTAL_PIXELS := 0;
+    signal next_word_reg    : std_logic_vector(31 downto 0) := (others => '0');
+    signal next_word_valid  : std_logic := '0';
+    signal read_pending     : std_logic := '0';
+    signal pixel_count      : natural range 0 to C_TOTAL_PIXELS - 1 := 0;
     signal frame_done_reg   : std_logic := '0';
     signal error_reg        : std_logic := '0';
+    signal fifo_rd_en       : std_logic;
 
     function expand_rgb565(pixel : std_logic_vector(15 downto 0))
         return std_logic_vector is
@@ -73,7 +81,18 @@ begin
         report "RGB565 FIFO stream requires an even frame width"
         severity failure;
 
-    fifo_rd_en_o  <= '1' when (state = ST_REQUEST_WORD) and (fifo_empty_i = '0') else '0';
+    -- First read obtains the initial word. Subsequent reads are launched
+    -- while pixel 0 is accepted; if the FIFO was temporarily empty, the
+    -- request is retried while pixel 1 is held valid.
+    fifo_rd_en <= '1' when
+        ((state = ST_REQUEST_FIRST) or
+         ((state = ST_PIXEL_0) and (pixel_ready_i = '1') and
+          (pixel_count < C_TOTAL_PIXELS - 2)) or
+         ((state = ST_PIXEL_1) and (pixel_count < C_TOTAL_PIXELS - 1) and
+          (read_pending = '0') and (next_word_valid = '0'))) and
+        (fifo_empty_i = '0') else '0';
+
+    fifo_rd_en_o  <= fifo_rd_en;
     pixel_valid_o <= '1' when (state = ST_PIXEL_0) or (state = ST_PIXEL_1) else '0';
     pixel_data_o  <= expand_rgb565(word_reg(31 downto 16)) when state = ST_PIXEL_0 else
                      expand_rgb565(word_reg(15 downto 0)) when state = ST_PIXEL_1 else
@@ -85,11 +104,14 @@ begin
     process(clk, rst_n)
     begin
         if rst_n = '0' then
-            state          <= ST_IDLE;
-            word_reg       <= (others => '0');
-            pixel_count    <= 0;
-            frame_done_reg <= '0';
-            error_reg      <= '0';
+            state           <= ST_IDLE;
+            word_reg        <= (others => '0');
+            next_word_reg   <= (others => '0');
+            next_word_valid <= '0';
+            read_pending    <= '0';
+            pixel_count     <= 0;
+            frame_done_reg  <= '0';
+            error_reg       <= '0';
         elsif rising_edge(clk) then
             frame_done_reg <= '0';
 
@@ -98,24 +120,50 @@ begin
                 error_reg <= '1';
             end if;
 
+            -- FIFO read data is registered by async_fifo_32. Every accepted
+            -- read must therefore be followed by exactly one valid response.
+            if fifo_rd_en = '1' then
+                if read_pending = '1' then
+                    error_reg <= '1';
+                else
+                    read_pending <= '1';
+                end if;
+            end if;
+
+            if fifo_valid_i = '1' then
+                if read_pending = '0' then
+                    error_reg <= '1';
+                else
+                    read_pending <= '0';
+                    if state = ST_WAIT_FIRST then
+                        word_reg <= fifo_data_i;
+                        state <= ST_PIXEL_0;
+                    elsif state = ST_PIXEL_1 then
+                        next_word_reg <= fifo_data_i;
+                        next_word_valid <= '1';
+                    else
+                        error_reg <= '1';
+                    end if;
+                end if;
+            end if;
+
             case state is
                 when ST_IDLE =>
                     if frame_start_i = '1' then
                         pixel_count <= 0;
+                        next_word_valid <= '0';
+                        read_pending <= '0';
                         error_reg <= '0';
-                        state <= ST_REQUEST_WORD;
+                        state <= ST_REQUEST_FIRST;
                     end if;
 
-                when ST_REQUEST_WORD =>
-                    if fifo_empty_i = '0' then
-                        state <= ST_WAIT_WORD;
+                when ST_REQUEST_FIRST =>
+                    if fifo_rd_en = '1' then
+                        state <= ST_WAIT_FIRST;
                     end if;
 
-                when ST_WAIT_WORD =>
-                    if fifo_valid_i = '1' then
-                        word_reg <= fifo_data_i;
-                        state <= ST_PIXEL_0;
-                    end if;
+                when ST_WAIT_FIRST =>
+                    null; -- fifo_valid_i captures the first word above.
 
                 when ST_PIXEL_0 =>
                     if pixel_ready_i = '1' then
@@ -128,17 +176,25 @@ begin
                         if pixel_count = C_TOTAL_PIXELS - 1 then
                             frame_done_reg <= '1';
                             state <= ST_DONE;
-                        else
+                        elsif (next_word_valid = '1') or (fifo_valid_i = '1') then
+                            if fifo_valid_i = '1' then
+                                word_reg <= fifo_data_i;
+                            else
+                                word_reg <= next_word_reg;
+                            end if;
+                            next_word_valid <= '0';
                             pixel_count <= pixel_count + 1;
-                            state <= ST_REQUEST_WORD;
+                            state <= ST_PIXEL_0;
                         end if;
                     end if;
 
                 when ST_DONE =>
                     if frame_start_i = '1' then
                         pixel_count <= 0;
+                        next_word_valid <= '0';
+                        read_pending <= '0';
                         error_reg <= '0';
-                        state <= ST_REQUEST_WORD;
+                        state <= ST_REQUEST_FIRST;
                     end if;
 
                 when others =>
