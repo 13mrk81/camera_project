@@ -12,6 +12,7 @@ Added `src/hyperram_burst_arbiter.vhd` as the single owner of the generated Hype
 - Serializes complete read and write bursts; a write is not issued while read response beats are outstanding.
 - Enforces a command cooldown independently of burst completion.
 - Uses weighted 2:1 read preference when both clients are continuously requesting, matching two HDMI reads per one camera write on average. A lone requester can use available slots.
+- Pipelines returned read data/valid by one user clock, including a beat coincident with command acceptance (matching the defensive behavior of the existing read adapter).
 - Exposes sticky error status if a read-valid beat appears outside an outstanding read transaction.
 
 ## Interface contract

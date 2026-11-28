@@ -77,6 +77,8 @@ architecture rtl of hyperram_burst_arbiter is
     signal cooldown          : natural range 0 to G_CMD_INTERVAL_CYCLES - 1 := 0;
     signal reads_since_write : natural range 0 to G_READS_PER_WRITE := 0;
     signal error_reg         : std_logic := '0';
+    signal read_data_reg     : std_logic_vector(31 downto 0) := (others => '0');
+    signal read_valid_reg    : std_logic := '0';
 
     signal choose_read       : std_logic;
     signal choose_write      : std_logic;
@@ -125,8 +127,10 @@ begin
         when state = ST_WRITE_DATA else
         (others => '0');
 
-    rd_data_o       <= mem_rd_data_i;
-    rd_data_valid_o <= mem_rd_data_valid_i when state = ST_READ_DATA else '0';
+    -- Pipeline the returned beat by one user clock. This also preserves a
+    -- valid beat that coincides with the command-acceptance edge.
+    rd_data_o       <= read_data_reg;
+    rd_data_valid_o <= read_valid_reg;
 
     busy_o <= '0' when (state = ST_IDLE) and (cooldown = 0) else '1';
     error_o <= error_reg;
@@ -142,7 +146,16 @@ begin
             cooldown         <= 0;
             reads_since_write <= 0;
             error_reg        <= '0';
+            read_data_reg    <= (others => '0');
+            read_valid_reg   <= '0';
         elsif rising_edge(clk) then
+            read_valid_reg <= '0';
+            if (mem_rd_data_valid_i = '1') and
+               ((state = ST_READ_COMMAND) or (state = ST_READ_DATA)) then
+                read_data_reg  <= mem_rd_data_i;
+                read_valid_reg <= '1';
+            end if;
+
             -- Cooldown runs in parallel with the active burst. The next
             -- request can be accepted only after both the burst and interval
             -- have completed.
@@ -183,6 +196,13 @@ begin
                     end if;
 
                 when ST_READ_COMMAND =>
+                    -- A valid beat may coincide with command acceptance on
+                    -- some generated-IP timing paths; count and pipeline it.
+                    if mem_rd_data_valid_i = '1' then
+                        read_beat <= 1;
+                    else
+                        read_beat <= 0;
+                    end if;
                     state <= ST_READ_DATA;
 
                 when ST_READ_DATA =>
@@ -204,7 +224,8 @@ begin
 
             -- A read-data-valid beat outside an outstanding read transaction
             -- indicates an unexpected/late response or a broken burst contract.
-            if (mem_rd_data_valid_i = '1') and (state /= ST_READ_DATA) then
+            if (mem_rd_data_valid_i = '1') and
+               (state /= ST_READ_COMMAND) and (state /= ST_READ_DATA) then
                 error_reg <= '1';
                 state <= ST_ERROR;
             end if;
