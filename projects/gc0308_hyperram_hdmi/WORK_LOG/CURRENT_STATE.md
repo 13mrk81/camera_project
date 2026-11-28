@@ -2,7 +2,7 @@
 
 Last updated: 2026-11-28  
 Branch: `feature/gc0308-hyperram-hdmi`  
-Last work-log entry: `0002-reference-snapshot-and-clock-review.md`
+Last work-log entry: `0003-video-frame-buffer-contract-and-bandwidth.md`
 
 ## Goal
 
@@ -22,17 +22,20 @@ Integrate the known GC0308 RGB565 camera path with HyperRAM storage and the Tang
 
 - First-order 640x480 RGB565 payload: 614,400 bytes/frame; 36.864 MB/s at 60 fps. A 60 Hz display plus 60 fps capture implies at least 73.728 MB/s aggregate payload before protocol overhead and margin.
 
+- Gowin IPUG769 states the Video Frame Buffer input DE must be continuous within a line and VSYNC is negative polarity. A simple byte-pair valid pulse every second `cam_pclk` is not a valid direct VFB input at the full byte clock; a correctly phased half-rate pixel clock or equivalent continuous line stream is required.
+- Gowin IPUG944 gives nominal efficiencies: 74% for burst128, 42% for burst32. First-order effective bandwidth estimates: Sipeed 159MHz/burst128 ≈235.32 MB/s; GC 96MHz/burst32 ≈80.64 MB/s. At 30fps capture + 60Hz display of 640x480 RGB565, payload demand ≈55.296 MB/s.
+
 ## Current phase
 
 **Phase: interface reconciliation / architecture decision preparation.** No memory-controller option is selected yet.
 
 ## Open questions
 
-1. Is operation required to capture and display continuously at the same time, or is one-frame capture followed by display acceptable?
-2. Which memory subsystem should own HyperRAM: Sipeed frame-buffer + paired 159 MHz/burst-128 controller, or the existing GC0308 custom 96 MHz/burst-32 controller/readout?
+1. The current working assumption is continuous camera-to-HDMI display with a 60 Hz output raster; confirm by project behavior when the stream path is implemented.
+2. Compare the Sipeed frame-buffer + paired 159 MHz/burst-128 controller against the existing GC0308 custom 96 MHz/burst-32 controller/readout using the documented efficiency and line-service timing. Sipeed has much greater nominal bandwidth margin; GC has the advantage of existing project validation.
 3. Confirm physical RGB565 byte order at GC0308 output using datasheet and known-color capture.
 4. Confirm exact reset and valid timing between GC capture output and a future 16-bit pixel adapter.
-5. Establish the correct clock source, PLL outputs, constraints and TMDS electrical settings for the chosen pinout.
+5. Establish the correct camera pixel clock divider/phase, camera XCLK, PLL outputs, constraints and TMDS electrical settings for the chosen pinout.
 
 ## Next actions (in order)
 

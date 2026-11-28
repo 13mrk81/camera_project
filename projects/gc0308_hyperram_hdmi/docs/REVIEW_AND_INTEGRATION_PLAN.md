@@ -39,9 +39,11 @@ The original Sipeed `video_top.v` has:
 - 720p output timing: 1650 total horizontal clocks, 750 total vertical lines, 1280 x 720 active output, and 640 x 480 read window;
 - TMDS serial PLL configured for 371.25 MHz and a derived 74.25 MHz pixel clock; the same PLL's divided output is configured for 12.5 MHz and is wired to camera XCLK in the reference top. The source comment calling this 24 MHz does not match the checked PLL configuration.
 
-The original camera path is OV2640-specific. It instantiates `OV2640_Controller` and derives a 16-bit value from a 10-bit bus. Neither the OV2640 register table nor the 10-bit RAW camera expression is suitable for GC0308.
+The original camera path is OV2640-specific. It instantiates `OV2640_Controller` and derives a 16-bit value from a 10-bit bus. Neither the OV2640 register table nor the 10-bit RAW camera expression is suitable for GC0308. The GC0308 datasheet states up to 30 fps at VGA with a 24 MHz input clock; this is the expected maximum input frame rate for the first-order bandwidth model.
 
-The Sipeed `Video_Frame_Buffer_Top` implementation is protected/encrypted. Its public wrapper exposes the interface but does not expose the internal scheduling, FIFO CDC, arbitration or overflow handling. Treat it as a black-box IP boundary and verify behavior using its documented interface and simulation/board observations where possible.
+The Sipeed `Video_Frame_Buffer_Top` implementation is protected/encrypted. Its public wrapper exposes the interface but does not expose the internal RTL. The official Gowin Video Frame Buffer guide (IPUG769-2.0) documents the high-level structure: input line buffer, output line buffer, base-address/pointer control and an arbiter. In three-frame mode, the read pointer repeats an older frame when output is faster; the write pointer overwrites an old frame when input is faster. The detailed internal CDC and exact overflow behavior still cannot be established from the encrypted source.
+
+**Critical video-input timing contract from IPUG769:** `I_vin0_vs_n` is negative polarity, and `I_vin0_de` must be continuous within each line; gaps inside a line are unsupported. `O_vout0_den` is delayed by two clocks relative to `I_vout0_de`.
 
 ## 4. HyperRAM configurations are materially different
 
@@ -97,6 +99,8 @@ Before implementing the adapter, verify:
 
 The 32-bit word output from the existing packer must not be wired directly to a 16-bit video input.
 
+There is a second, less obvious timing constraint: GC0308 emits one 8-bit byte per DVP PCLK, so one RGB565 pixel spans two PCLK cycles. A naive pairer clocked by `cam_pclk` produces a valid pulse every other PCLK, which would create gaps in `I_vin0_de` if the frame buffer were clocked at `cam_pclk`; that violates the IPUG769 video-interface requirement. The frame-buffer input must instead receive one pixel on every cycle of a properly phased half-rate pixel clock (or an equivalent line-buffered stream with continuous DE). The divider phase, first-pixel alignment, final-pixel alignment and line/frame markers require simulation. The current `camera_interface` outputs both byte data and byte-valid as registered signals in the `cam_pclk` domain; a consumer on the same rising edge sees the previous registered sample, so the adapter's sampling edge/latency must be explicit.
+
 ## 7. First-order frame and bandwidth model
 
 For 640 x 480 RGB565:
@@ -109,7 +113,31 @@ If the design captures and displays one 640x480 frame for every 720p60 output fr
 
 The 74.25 MHz HDMI pixel clock is not the average memory-read rate: the 640x480 read window is consumed in bursts within the 720p raster, so the output FIFO must absorb peak active-window demand and memory service jitter. The actual read-enable/window behavior must be checked in `syn_gen.v` and verified against FIFO depth and refill latency.
 
-## 8. Integration alternatives to evaluate
+### Published HyperRAM bandwidth efficiency
+
+Gowin IPUG944-2.1E publishes nominal bandwidth efficiencies of 74% for burst 128, 59% for burst 64, 42% for burst 32 and 26% for burst 16. With an x8 HyperRAM and DDR transfer, the first-order estimates are:
+
+| Existing configuration | Theoretical bandwidth | Published efficiency | Estimated effective bandwidth |
+|---|---:|---:|---:|
+| Sipeed: 159 MHz, burst 128 | 2.544 Gbit/s (318 MB/s) | 74% | 1.88256 Gbit/s (235.32 MB/s) |
+| GC0308: 96 MHz, burst 32 | 1.536 Gbit/s (192 MB/s) | 42% | 645.12 Mbit/s (80.64 MB/s) |
+
+For 30 fps camera input plus 60 Hz display of the 640x480 window, the aggregate payload is 55.296 MB/s. The GC0308 configuration's published-efficiency estimate leaves about 25.344 MB/s (31.4% of estimated capacity) of headroom. If both input and display were 60 fps, demand rises to 73.728 MB/s and the estimate leaves only 6.912 MB/s (8.6% of estimated capacity). The Sipeed configuration has substantially more nominal bandwidth margin.
+
+These are estimates based on Gowin's published efficiency figures, not measured throughput on this board. Actual efficiency depends on command spacing, refresh, read/write arbitration and video utilization.
+
+### HyperRAM user-interface semantics
+
+IPUG944-2.1E specifies:
+- `cmd=0` for read and `cmd=1` for write; `cmd_en` is active high;
+- user data width is `4 * DQ_WIDTH` (32 bits for x8 DQ);
+- `clk_out` is the user clock at half the memory clock;
+- the user address is a word address (16-bit word units), and consecutive burst addresses advance by `Burst Mode / 2`;
+- minimum command interval at memory frequencies up to 166 MHz is 19 user clocks for burst 32 and 43 user clocks for burst 128.
+
+This confirms the existing GC0308 project's address stride of 16 for burst mode 32, and its configured command interval of 21 user clocks exceeds the documented 19-cycle minimum. It also shows that the Sipeed frame-buffer burst length 128 must be paired with its matching HyperRAM controller configuration; its address progression and command cadence are not the GC project's burst-32 contract.
+
+## 9. Integration alternatives to evaluate
 
 ### A. Keep the Sipeed Frame Buffer + its paired HyperRAM controller
 
@@ -146,7 +174,7 @@ Recommended next evidence-gathering tasks:
 4. establish whether simultaneous capture and display are required or a one-frame capture-then-display mode is acceptable;
 5. inspect board documentation for the pin-45 oscillator and all TMDS bank voltage/drive constraints.
 
-## 9. Known inherited diagnostics / defects to resolve
+## 10. Known inherited diagnostics / defects to resolve
 
 The existing audit records these Sipeed source/tool diagnostics:
 - Verilog redeclaration of `key_flag`;
@@ -159,7 +187,7 @@ The existing audit records these Sipeed source/tool diagnostics:
 
 Also, the reviewed `video_top.v` references `sys_resetn` without an explicit declaration in the shown source. If the compiler treats this as an implicit net, it is still a fragile source defect and should be made explicit when deriving the new top. Do not silence warnings wholesale; correct widths and reset semantics.
 
-## 10. Verification gates
+## 11. Verification gates
 
 | Gate | Required evidence | Status |
 |---|---|---|
@@ -172,7 +200,7 @@ Also, the reviewed `video_top.v` references `sys_resetn` without an explicit dec
 | Synthesis/P&R | Gowin reports, resource and timing closure | Not run |
 | Board test | camera capture + stable HDMI image + frame integrity evidence | Not run |
 
-## 11. Recovery instructions
+## 12. Recovery instructions
 
 On resuming work:
 1. read `WORK_LOG/CURRENT_STATE.md`;
