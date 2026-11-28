@@ -20,8 +20,10 @@ entity gc0308_hyperram_hdmi_top is
         IO_hpram_rwds : inout std_logic_vector(0 downto 0);
         O_hpram_cs_n : out std_logic_vector(0 downto 0);
         O_hpram_reset_n : out std_logic_vector(0 downto 0);
-        O_tmds_clk_p : out std_logic;
-        O_tmds_data_p : out std_logic_vector(2 downto 0)
+        O_tmds_clk_p  : out std_logic;
+        O_tmds_clk_n  : out std_logic;
+        O_tmds_data_p : out std_logic_vector(2 downto 0);
+        O_tmds_data_n : out std_logic_vector(2 downto 0)
     );
 end entity;
 
@@ -36,7 +38,9 @@ architecture rtl of gc0308_hyperram_hdmi_top is
             resetn : in std_logic; pll_locked : in std_logic;
             pixel_valid_i : in std_logic; pixel_ready_o : out std_logic;
             pixel_data_i : in std_logic_vector(23 downto 0); pixel_sof_i : in std_logic;
-            O_tmds_clk_p : out std_logic; O_tmds_data_p : out std_logic_vector(2 downto 0)
+            O_tmds_clk_p : out std_logic; O_tmds_clk_n : out std_logic;
+            O_tmds_data_p : out std_logic_vector(2 downto 0);
+            O_tmds_data_n : out std_logic_vector(2 downto 0)
         );
     end component;
     component HyperRAM_Memory_Interface_Top is
@@ -332,7 +336,8 @@ begin
             resetn=>rst_n, pll_locked=>pll_locked,
             pixel_valid_i=>stream_pixel_valid, pixel_ready_o=>stream_pixel_ready,
             pixel_data_i=>stream_pixel_data, pixel_sof_i=>stream_sof,
-            O_tmds_clk_p=>O_tmds_clk_p, O_tmds_data_p=>O_tmds_data_p
+            O_tmds_clk_p=>O_tmds_clk_p, O_tmds_clk_n=>O_tmds_clk_n,
+            O_tmds_data_p=>O_tmds_data_p, O_tmds_data_n=>O_tmds_data_n
         );
 
     fault_summary <= writer_error or reader_error or arb_error or

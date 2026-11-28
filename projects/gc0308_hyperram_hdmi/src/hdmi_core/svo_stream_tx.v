@@ -1,10 +1,10 @@
 /*
  * Pixel-stream input adapter for the SVO encoder and Tang Nano 4K TMDS PHY.
  *
- * This module deliberately contains no camera, HyperRAM, VDMA or test-card
- * logic. It accepts an RGB888 AXI-stream-like pixel channel and converts the
- * SVO encoder's output into the Gowin OSER10 + ELVDS_OBUF interface.
+ * RGB888 pixel stream -> SVO encoder -> TMDS encoder
+ * -> OSER10 -> TLVDS_OBUF
  */
+
 `timescale 1ns / 1ps
 `include "svo_defines.vh"
 
@@ -23,7 +23,9 @@ module svo_stream_tx #(
     input  wire        pixel_sof_i,
 
     output wire        O_tmds_clk_p,
-    output wire [2:0]  O_tmds_data_p
+    output wire        O_tmds_clk_n,
+    output wire [2:0]  O_tmds_data_p,
+    output wire [2:0]  O_tmds_data_n
 );
 
     reg [3:0] resetn_pixel_q;
@@ -42,7 +44,6 @@ module svo_stream_tx #(
     wire video_resetn = resetn_pixel_q[3] & locked_pixel_q[3];
 
     wire enc_valid;
-    wire enc_ready;
     wire [23:0] enc_data;
     wire [3:0] enc_user;
 
@@ -70,49 +71,86 @@ module svo_stream_tx #(
     );
 
     wire [2:0] tmds_serial;
+
     wire [2:0] tmds_d0, tmds_d1, tmds_d2, tmds_d3, tmds_d4;
     wire [2:0] tmds_d5, tmds_d6, tmds_d7, tmds_d8, tmds_d9;
-    wire tmds_clk_n_unused;
-    wire [2:0] tmds_data_n_unused;
 
     svo_tmds u_tmds_red (
-        .clk(clk_pixel), .resetn(video_resetn), .de(!enc_user[3]),
-        .ctrl(enc_user[2:1]), .din(enc_data[23:16]),
-        .dout({tmds_d9[0], tmds_d8[0], tmds_d7[0], tmds_d6[0],
-               tmds_d5[0], tmds_d4[0], tmds_d3[0], tmds_d2[0],
-               tmds_d1[0], tmds_d0[0]})
+        .clk(clk_pixel),
+        .resetn(video_resetn),
+        .de(!enc_user[3]),
+        .ctrl(enc_user[2:1]),
+        .din(enc_data[23:16]),
+        .dout({
+            tmds_d9[0], tmds_d8[0], tmds_d7[0],
+            tmds_d6[0], tmds_d5[0], tmds_d4[0],
+            tmds_d3[0], tmds_d2[0], tmds_d1[0],
+            tmds_d0[0]
+        })
     );
 
     svo_tmds u_tmds_green (
-        .clk(clk_pixel), .resetn(video_resetn), .de(!enc_user[3]),
-        .ctrl(2'b00), .din(enc_data[15:8]),
-        .dout({tmds_d9[1], tmds_d8[1], tmds_d7[1], tmds_d6[1],
-               tmds_d5[1], tmds_d4[1], tmds_d3[1], tmds_d2[1],
-               tmds_d1[1], tmds_d0[1]})
+        .clk(clk_pixel),
+        .resetn(video_resetn),
+        .de(!enc_user[3]),
+        .ctrl(2'b00),
+        .din(enc_data[15:8]),
+        .dout({
+            tmds_d9[1], tmds_d8[1], tmds_d7[1],
+            tmds_d6[1], tmds_d5[1], tmds_d4[1],
+            tmds_d3[1], tmds_d2[1], tmds_d1[1],
+            tmds_d0[1]
+        })
     );
 
     svo_tmds u_tmds_blue (
-        .clk(clk_pixel), .resetn(video_resetn), .de(!enc_user[3]),
-        .ctrl(2'b00), .din(enc_data[7:0]),
-        .dout({tmds_d9[2], tmds_d8[2], tmds_d7[2], tmds_d6[2],
-               tmds_d5[2], tmds_d4[2], tmds_d3[2], tmds_d2[2],
-               tmds_d1[2], tmds_d0[2]})
+        .clk(clk_pixel),
+        .resetn(video_resetn),
+        .de(!enc_user[3]),
+        .ctrl(2'b00),
+        .din(enc_data[7:0]),
+        .dout({
+            tmds_d9[2], tmds_d8[2], tmds_d7[2],
+            tmds_d6[2], tmds_d5[2], tmds_d4[2],
+            tmds_d3[2], tmds_d2[2], tmds_d1[2],
+            tmds_d0[2]
+        })
     );
 
     OSER10 u_tmds_serializer [2:0] (
         .Q(tmds_serial),
-        .D0(tmds_d0), .D1(tmds_d1), .D2(tmds_d2), .D3(tmds_d3),
-        .D4(tmds_d4), .D5(tmds_d5), .D6(tmds_d6), .D7(tmds_d7),
-        .D8(tmds_d8), .D9(tmds_d9),
-        .PCLK(clk_pixel), .FCLK(clk_5x_pixel), .RESET(!video_resetn)
+
+        .D0(tmds_d0),
+        .D1(tmds_d1),
+        .D2(tmds_d2),
+        .D3(tmds_d3),
+        .D4(tmds_d4),
+        .D5(tmds_d5),
+        .D6(tmds_d6),
+        .D7(tmds_d7),
+        .D8(tmds_d8),
+        .D9(tmds_d9),
+
+        .PCLK(clk_pixel),
+        .FCLK(clk_5x_pixel),
+        .RESET(!video_resetn)
     );
 
-    ELVDS_OBUF u_tmds_output [2:0] (
-        .I(tmds_serial), .O(O_tmds_data_p), .OB(tmds_data_n_unused)
+    /*
+     * Tang Nano 4K uses TLVDS_OBUF.
+     * Both differential outputs must reach top-level ports.
+     */
+
+    TLVDS_OBUF u_tmds_output [2:0] (
+        .I(tmds_serial),
+        .O(O_tmds_data_p),
+        .OB(O_tmds_data_n)
     );
 
-    ELVDS_OBUF u_tmds_clock (
-        .I(clk_pixel), .O(O_tmds_clk_p), .OB(tmds_clk_n_unused)
+    TLVDS_OBUF u_tmds_clock (
+        .I(clk_pixel),
+        .O(O_tmds_clk_p),
+        .OB(O_tmds_clk_n)
     );
 
 endmodule

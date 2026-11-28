@@ -1,47 +1,74 @@
 // Tang Nano 4K — GC0308 + HyperRAM + HDMI.
 // clk8 moved to pin 10; pin 35 is reserved for HDMI TMDS data2+.
+
+// HDMI TMDS differential pairs
 IO_LOC "O_tmds_clk_p" 28,27;
 IO_PORT "O_tmds_clk_p" PULL_MODE=NONE DRIVE=8;
+
 IO_LOC "O_tmds_data_p[0]" 30,29;
 IO_PORT "O_tmds_data_p[0]" PULL_MODE=NONE DRIVE=8;
+
 IO_LOC "O_tmds_data_p[1]" 32,31;
 IO_PORT "O_tmds_data_p[1]" PULL_MODE=NONE DRIVE=8;
+
 IO_LOC "O_tmds_data_p[2]" 35,34;
 IO_PORT "O_tmds_data_p[2]" PULL_MODE=NONE DRIVE=8;
 
+
+// System clocks
 IO_LOC "clk8" 10;
 IO_PORT "clk8" IO_TYPE=LVCMOS33 PULL_MODE=NONE;
+
 IO_LOC "hdmi_ref_clk" 45;
 IO_PORT "hdmi_ref_clk" IO_TYPE=LVCMOS33 PULL_MODE=UP;
 
+
+// Control
 IO_LOC "key2_n_i" 15;
 IO_PORT "key2_n_i" IO_TYPE=LVCMOS18 PULL_MODE=NONE;
 
+
+// Camera interface
 IO_LOC "cam_clk" 33;
 IO_PORT "cam_clk" IO_TYPE=LVCMOS33 PULL_MODE=NONE DRIVE=8;
+
 IO_LOC "cam_scl" 44;
 IO_PORT "cam_scl" IO_TYPE=LVCMOS33 PULL_MODE=NONE DRIVE=8;
+
 IO_LOC "cam_sda" 46;
 IO_PORT "cam_sda" IO_TYPE=LVCMOS33 PULL_MODE=NONE DRIVE=8;
+
 IO_LOC "cam_vsync" 43;
 IO_PORT "cam_vsync" IO_TYPE=LVCMOS33 PULL_MODE=NONE;
+
 IO_LOC "cam_hsync" 42;
 IO_PORT "cam_hsync" IO_TYPE=LVCMOS33 PULL_MODE=NONE;
+
 IO_LOC "cam_pclk" 41;
 IO_PORT "cam_pclk" IO_TYPE=LVCMOS33 PULL_MODE=NONE;
+
+
+// Camera pixel data — 8-bit
 IO_LOC "cam_pix_data[0]" 22;
 IO_PORT "cam_pix_data[0]" IO_TYPE=LVCMOS18 PULL_MODE=NONE;
+
 IO_LOC "cam_pix_data[1]" 21;
 IO_PORT "cam_pix_data[1]" IO_TYPE=LVCMOS18 PULL_MODE=NONE;
+
 IO_LOC "cam_pix_data[2]" 17;
 IO_PORT "cam_pix_data[2]" IO_TYPE=LVCMOS18 PULL_MODE=NONE;
+
 IO_LOC "cam_pix_data[3]" 19;
 IO_PORT "cam_pix_data[3]" IO_TYPE=LVCMOS18 PULL_MODE=NONE;
+
 IO_LOC "cam_pix_data[4]" 20;
 IO_PORT "cam_pix_data[4]" IO_TYPE=LVCMOS18 PULL_MODE=NONE;
+
 IO_LOC "cam_pix_data[5]" 18;
 IO_PORT "cam_pix_data[5]" IO_TYPE=LVCMOS18 PULL_MODE=NONE;
+
 IO_LOC "cam_pix_data[6]" 16;
 IO_PORT "cam_pix_data[6]" IO_TYPE=LVCMOS18 PULL_MODE=NONE;
+
 IO_LOC "cam_pix_data[7]" 23;
 IO_PORT "cam_pix_data[7]" IO_TYPE=LVCMOS18 PULL_MODE=NONE;
