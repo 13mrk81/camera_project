@@ -20,8 +20,9 @@ camera_project/
 │   ├── camera_interface_one_frame.vhd
 │   └── i2c_master.vhd
 │
-├── docs/                               # Project notes and reminders
+├── docs/                               # Project notes and implementation references
 ├── archives/                           # Packaged snapshots / ZIP archives
+├── previous_versions/                  # Preserved snapshots of former branches
 └── README.md
 ```
 
@@ -70,10 +71,20 @@ This is a separate UART framed-protocol implementation and test project. It cont
 
 **Do not add every file in this directory to a Gowin project automatically.** Check entity names, port lists, generics, clock assumptions, and source revision first. In particular, avoid compiling duplicate entities with the same design-unit names into one project.
 
+## HDMI implementation references
+
+Tang Nano 4K HDMI reference examples are documented in [docs/HDMI_REFERENCES.md](docs/HDMI_REFERENCES.md):
+
+- [Sipeed hdmi_720p](https://github.com/sipeed/TangNano-4K-example/tree/main/hdmi_720p)
+- [Sipeed camera_hdmi](https://github.com/sipeed/TangNano-4K-example/tree/main/camera_hdmi)
+
+These are upstream references, not yet integrated project sources. The initial HDMI experiment is intended to use synthetic pixel data, independently of the camera and UART paths. Verify PLL clocks, serializer primitives, pin constraints, and timing constraints before reusing RTL.
+
 ## Documentation and archives
 
-- `docs/`: existing project notes and reminders.
-- `archives/`: ZIP snapshot of the integrated camera project. The extracted project directory is the preferred location for browsing and editing source.
+- docs/: project notes and implementation references, including the HDMI reference study.
+- archives/: ZIP snapshot of the integrated camera project. The extracted project directory is the preferred location for browsing and editing source.
+- previous_versions/: source-tree snapshots of the 14 former branches. Each branch has its own directory and a BRANCH_INFO.md recording its original branch name and commit SHA. Branch names containing / are represented using __ in directory names.
 
 ## Working with the repository
 
