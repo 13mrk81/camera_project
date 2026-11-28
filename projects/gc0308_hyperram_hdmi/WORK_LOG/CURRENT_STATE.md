@@ -28,11 +28,11 @@ Use Sipeed's `hdmi_720p` only as a reference for SVO encoding and TMDS serializa
 
 No LED top-level port or pin assignment is retained.
 
-## Original clock chain
+## Clock resource feasibility (blocking top-level integration)
 
-- 8 MHz `clk8` -> 24 MHz camera clock.
-- Preserve the original 24 MHz -> 96 MHz HyperRAM PLL configuration.
-- HDMI uses the separate 27 MHz input on pin 45. The exact PLL IP and resulting pixel/5x-pixel clocks still need to be imported/configured and checked against the selected SVO mode.
+The board has only two PLLs. The existing design uses both (8 -> 24 MHz camera/control, then 24 -> 96 MHz HyperRAM). The Sipeed HDMI reference uses a 27 -> 125.875 MHz PLL plus CLKDIV /5 to generate 25.175 MHz pixel clock. Adding that PLL as a third resource is not feasible.
+
+A candidate to investigate is retaining PLL #1 for 8 -> 24 MHz and repurposing PLL #2 to 27 -> 125.875 MHz, using CLKDIV /5 for the HDMI pixel clock and the high-speed PLL output for HyperRAM. This requires regenerating the HyperRAM IP: the current IP is explicitly configured for 96 MHz. Do not simply feed 125.875 MHz into the existing 96 MHz IP. See WORK_LOG/0015-clock-resource-feasibility.md.
 
 ## Current branch implementation
 
