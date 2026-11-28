@@ -14,7 +14,7 @@ Four complete frames are stored in HyperRAM to decouple 30 fps capture, memory w
 
 ## Memory map
 
-BL32, 8 x 32-bit words per burst, +16 user-address units per burst. One frame is 153,600 32-bit words = 19,200 bursts = 307,200 user-address units = 614,400 bytes.
+BL32, 8 x 32-bit user words per burst, +16 user-address units per burst. One frame is 153,600 32-bit words = 19,200 bursts = 307,200 user-address units = 614,400 bytes.
 
 | Slot | Base address (user units) |
 |---|---:|
@@ -27,15 +27,16 @@ End-exclusive address: 1,228,800 units. Total storage: 2,457,600 bytes, within n
 
 ## Clocks
 
-- PLL #1: 8 MHz -> 24 MHz camera/SCCB.
-- PLL #2: 27 MHz -> 125.875 MHz HDMI 5x / HyperRAM PHY.
-- CLKDIV /5: 25.175 MHz pixel clock.
-- HyperRAM IP .ipc uses 126 MHz as the nearest integer configuration value.
+- Camera/control PLL: 8 MHz -> 24 MHz.
+- HyperRAM PLL: 24 MHz -> 96 MHz, matching the known-good original camera project and the retained HyperRAM IP.
+- HDMI PLL: 27 MHz -> 125.875 MHz serializer clock.
+- HDMI CLKDIV /5: 25.175 MHz pixel clock.
+- HyperRAM IP `clk_out` supplies the user logic clock (nominally 48 MHz).
 
-**Regenerate the HyperRAM IP before compiling.** The checked-in generated RTL is still the original 96 MHz configuration and must not be used with the 125.875 MHz clock. See `IP_REGENERATION_REQUIRED.md`.
+The HyperRAM IP settings and generated VHDL are restored from the original working project. See `IP_REGENERATION_REQUIRED.md` for the exact provenance and validation boundary.
 
-## Build
+## Build and validation
 
-Open `gc0308_hyperram_hdmi.gprj` in Gowin IDE V1.9.11.03. Regenerate HyperRAM IP as described above, ensure the regenerated VHDL output is in the project, then compile and inspect P&R/timing reports.
+Open `gc0308_hyperram_hdmi.gprj` in Gowin IDE V1.9.11.03, run synthesis and place-and-route, and inspect the clock, I/O, and timing reports before programming the board.
 
-No testbench is included by design; board testing is the agreed validation route. The RTL has not yet been compiled or validated in Gowin.
+No testbench is included by design; board testing is the agreed validation route. The design has not yet been recompiled or validated on hardware after this integration change.
