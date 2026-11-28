@@ -35,6 +35,14 @@ interface template.
 - HyperRAM IP `memory_clk` is driven by clk96; its `clk_out` drives the
   HyperRAM user logic clock domain.
 
+The shared PLL wrapper is configured for `FCLKIN=8`, `IDIV_SEL=0`,
+`FBDIV_SEL=11`, and `ODIV_SEL=8`: this gives a 768 MHz VCO and
+`CLKOUT=96 MHz`. Its divided output must remain enabled with
+`CLKOUTD_SRC="CLKOUT"` and `DYN_SDIV_SEL=4`, producing 24 MHz.
+If this PLL IP is regenerated, explicitly preserve these settings; the
+default SDIV value of 2 would produce 48 MHz on `CLKOUTD` and break the
+camera/HyperRAM reference-clock connection.
+
 Do not change the HyperRAM IP back to 126 MHz while using the 96 MHz generated
 IP. If the HyperRAM IP is intentionally regenerated in the future, preserve
 the proven interface widths and make its MEMORY_CLK setting match the actual

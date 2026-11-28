@@ -15,7 +15,8 @@ create_generated_clock -name clk_pixel -source [get_nets {clk126}] -divide_by 5 
 #   clk_pixel   = clk126 / 5 = 25.2 MHz (640x480V timing totals 800x525 => 60 Hz)
 #   usr_clk     = HyperRAM IP clk_out (nominally clk96 / 2 = 48 MHz)
 #
-# Add/verify generated-clock constraints against the post-synthesis hierarchy
-# and timing report. clk24 and clk96 are related outputs of one PLL. cam_pclk is an asynchronous camera input and must be
+# Verify generated-clock targets against the post-synthesis hierarchy and timing report.
+# The HyperRAM IP user clock and cam_pclk still need their actual frequencies confirmed.
+# cam_pclk is an asynchronous camera input and must be
 # constrained to the actual GC0308 output rate from the final register profile.
 # Do not declare asynchronous clock groups until CDC paths are reviewed.
