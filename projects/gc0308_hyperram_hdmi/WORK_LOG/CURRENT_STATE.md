@@ -2,34 +2,44 @@
 
 Last updated: 2026-11-28
 Branch: feature/gc0308-hyperram-hdmi
-Last work-log entry: 0022-two-stream-fifos-and-frame-ownership.md
+Last work-log entry: 0023-hyperram-address-map.md
 
 ## User-confirmed implementation decisions
 
-- The HDMI project must remain based on the existing GC0308 + HyperRAM project in `main/gowin_cameradrive`, not Sipeed's camera/VDMA integration.
-- Do not create testbenches; the user will validate directly on the Tang Nano 4K.
+- Base the HDMI design on the existing `main/gowin_cameradrive` GC0308 + HyperRAM project, not Sipeed's camera/VDMA integration.
+- Do not create testbenches; the user will validate directly on Tang Nano 4K.
 - Keep two streaming FIFOs:
   - Input FIFO #1: camera/RGB565 packer -> HyperRAM writer.
   - Output FIFO #2: HyperRAM reader -> HDMI pixel stream.
-- These FIFOs are not full-frame storage. Use two frame slots in HyperRAM for 30 unique camera fps / approximately 60 Hz HDMI replay.
-- One shared HyperRAM transaction scheduler must arbitrate reads and writes; the current writer-priority mux is only suitable for the original one-shot sequencing.
+- These are not complete frame buffers. Use two full-frame slots in HyperRAM for 30 unique camera fps / approximately 60 Hz HDMI replay.
+- A single HyperRAM transaction scheduler must arbitrate read/write operations.
 
-## Confirmed original writer behavior
+## Verified original writer behavior and HyperRAM address map
 
-Source: `main/gowin_cameradrive/src/Camera_HyperRAM_OneFrame.vhd`.
+Original writer source: `main/gowin_cameradrive/src/Camera_HyperRAM_OneFrame.vhd`.
 
-- Input capture FIFO is drained in eight-word bursts.
-- Writer address initializes to zero and advances by 16 after each completed eight-word burst.
-- Writer owns the HyperRAM interface during write command/data states; the read adapter owns it otherwise.
-- Original writer and readout are one-shot, sequenced write-complete then readout.
-- Generated IP address-unit mapping is not yet established. Do not guess the second frame-slot base from pixel/word counts alone.
+- Input capture FIFO is drained in eight-word groups.
+- Writer starts at address zero and advances by 16 after each completed burst.
+- Generated IP config: `ADDRWIDTH=22`, `BURST_MODE=32`, `DQ_WIDTH=8`, `PSRAM_WIDTH=8`, `W956x8MKY`, `MEMORY_CLK=96`.
+- Gowin IPUG944-2.1E section 4.4.2 defines the address as a 16-bit word address (2 bytes per address unit for one chip), with continuous burst progression of burst length / 2. For Burst Mode 32, the increment is 16.
+- The generated IP exposes 32-bit user data, so each burst transports eight 32-bit words = 32 bytes = 16 user-address units.
+- Verified two-slot map in 22-bit user-address units:
+  - Slot A: base 0, end-exclusive 307,200.
+  - Slot B: base 307,200, end-exclusive 614,400.
+  - Last burst command addresses: 307,184 and 614,384.
+- Two slots consume 1,228,800 bytes, within nominal 8 MB W956x8MKY capacity.
+- Do not treat these bases as byte offsets. See `WORK_LOG/0023-hyperram-address-map.md`.
 
-## Frame storage arithmetic
+## Command spacing
 
-- 640x480 RGB565 = 614,400 bytes = 153,600 x 32-bit words.
-- Two frame slots = 1,228,800 bytes, nominally within the 8 MB W956x8MKY capacity.
-- HDMI 60 Hz repeats each 30 fps camera frame twice.
-- Slot base address units remain TBD pending verification of the generated Gowin IP address mapping.
+Gowin IPUG944-2.1E Table 4-2 specifies minimum Tcmd=19 user clocks for Burst Mode 32 at HyperRAM speeds <=166 MHz; 24 clocks above 166 MHz. Current 96 MHz configuration is <=166 MHz. Existing 21-cycle spacing exceeds the 19-cycle minimum, but scheduler turnaround/data timing still needs implementation and validation.
+
+## Frame and stream requirements
+
+- 640x480 RGB565 = 614,400 bytes = 153,600 x 32-bit user words.
+- 30 unique camera frames/s.
+- HDMI timing remains approximately 60 Hz; repeat each completed camera frame twice.
+- Input/output streaming FIFOs remain separate from the two HyperRAM frame slots.
 
 ## Clock and pin decisions
 
@@ -47,7 +57,7 @@ Source: `main/gowin_cameradrive/src/Camera_HyperRAM_OneFrame.vhd`.
 | GC0308 data | 22,21,17,19,20,18,16,23 | D[0..7] |
 | Trigger/reset | 14/15 | active-low controls |
 
-The board has two PLLs. Existing camera/control and HyperRAM paths use both. HDMI timing requires an additional clock domain; the candidate clock plan still requires local PLL/IP verification. Do not feed a different clock into the current 96 MHz HyperRAM IP without regenerating and validating it.
+Two PLLs are available and currently used by camera/control and HyperRAM. HDMI clock plan and any HyperRAM IP regeneration remain unresolved.
 
 ## Current branch RTL
 
@@ -56,19 +66,18 @@ The board has two PLLs. Existing camera/control and HyperRAM paths use both. HDM
 - Continuous HyperRAM frame reader.
 - 32-bit asynchronous FIFO.
 - Original camera capture and writer have not yet been extracted into an integrated UART-free HDMI top.
-- No shared continuous read/write scheduler or frame-slot ownership controller exists yet.
+- No shared continuous read/write scheduler or frame ownership controller exists yet.
 
 ## Blocking items
 
-1. Verify generated HyperRAM IP address-unit mapping and command/data timing.
-2. Define frame-slot A/B base addresses in verified user-address units.
-3. Implement shared scheduler and safe frame ownership.
-4. Integrate original camera/config/packer/writer with HDMI reader and SVO/TMDS.
-5. Resolve PLL allocation and HyperRAM IP clock configuration.
-6. Add Gowin project manifest and final constraints.
+1. Implement shared HyperRAM scheduler with burst ownership and read response tracking.
+2. Implement frame-slot ownership and safe frame-boundary swap using the verified bases.
+3. Integrate original camera/config/packer/writer with HDMI reader and SVO/TMDS.
+4. Resolve PLL allocation and HyperRAM IP clock configuration.
+5. Add Gowin project manifest and final constraints.
 
 ## Validation status
 
 No testbench is planned, per user instruction. No simulation, Gowin compile, synthesis, P&R, timing/CDC closure or physical board test has been performed. **This branch is not build-ready.**
 
-See `WORK_LOG/0022-two-stream-fifos-and-frame-ownership.md`.
+See `WORK_LOG/0022-two-stream-fifos-and-frame-ownership.md` and `WORK_LOG/0023-hyperram-address-map.md`.

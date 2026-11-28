@@ -8,7 +8,7 @@ Intended data path:
 
 `GC0308 DVP (RGB565) -> original camera capture/packer -> input FIFO #1 -> HyperRAM write path -> HyperRAM frame storage -> HyperRAM read scheduler -> output FIFO #2 -> RGB565-to-RGB888 stream adapter -> SVO encoder -> TMDS serializer/output`.
 
-The Sipeed `hdmi_720p` project is used only as a source reference for SVO video encoding and TMDS output. Its camera controller, Video Frame Buffer, HyperRAM controller, VDMA and test-card source are not part of this design.
+Sipeed's `hdmi_720p` is used only for SVO video encoding and TMDS output reference. Its camera controller, Video Frame Buffer, HyperRAM controller, VDMA and test-card source are not part of this design.
 
 ## Buffering contract
 
@@ -17,15 +17,22 @@ There are two **streaming FIFOs**, not two complete frame buffers:
 - **Input FIFO #1:** camera/RGB565 packer to HyperRAM writer.
 - **Output FIFO #2:** HyperRAM reader to HDMI pixel stream.
 
-For 640x480 RGB565, one complete frame is 614,400 bytes (153,600 32-bit words). Two frame slots in HyperRAM require 1,228,800 bytes. The two slots allow the camera to write one frame while HDMI reads/replays the other, provided frame ownership and address mapping are correct.
+For 640x480 RGB565, one frame is 614,400 bytes (153,600 32-bit user words). Two full-frame slots in HyperRAM are used to allow the camera to write one frame while HDMI reads/replays the other, subject to safe frame ownership.
 
-The camera target is 30 unique frames/s. HDMI timing remains approximately 60 Hz; each camera frame is displayed twice.
+## Verified HyperRAM address map
+
+Generated IP configuration: 22-bit user address, Burst Mode 32, x8 W956x8MKY, 32-bit user data. Per Gowin IPUG944-2.1E section 4.4.2, the user address is a 16-bit-word address (2 bytes per address unit for one chip) and successive burst addresses advance by burst length / 2 = 16 units.
+
+| Region | Base (user-address units) | End-exclusive |
+|---|---:|---:|
+| Frame slot A | 0 | 307,200 |
+| Frame slot B | 307,200 | 614,400 |
+
+Each frame occupies 153,600 32-bit words = 19,200 bursts = 307,200 user-address units = 614,400 bytes. The two slots occupy 1,228,800 bytes within the nominal 8 MB device capacity. These base values are **not byte offsets**. See `WORK_LOG/0023-hyperram-address-map.md`.
 
 ## HyperRAM access rule
 
-The generated HyperRAM IP exposes one user interface. Read and write engines must share a single scheduler/arbitration point; they must not drive the interface independently. The existing one-shot writer-priority mux is not a continuous scheduler.
-
-The original writer uses eight 32-bit words per burst and advances the 22-bit address by 16 after each completed burst. The exact user-address-to-device-address mapping has not yet been verified. **Frame-slot base addresses must not be guessed** until the generated IP address semantics are confirmed.
+The generated IP exposes one user interface. Read and write engines must share a single scheduler; they must not independently drive the interface. The original one-shot writer-priority mux is not a continuous scheduler. The scheduler must track in-flight read response beats and observe command spacing/turnaround.
 
 ## Clock and pin decisions
 
@@ -36,12 +43,12 @@ The original writer uses eight 32-bit words per burst and advances the 22-bit ad
 - HDMI TMDS pins: 28/27, 30/29, 32/31 and 35/34.
 - `O_led` is removed; pin 10 is exclusively assigned to `clk8`.
 
-The board has two PLLs; the existing camera and HyperRAM clocking already consume both. The HDMI clock plan and any HyperRAM IP regeneration remain unresolved.
+The board has two PLLs; the existing camera and HyperRAM clocking already consume both. HDMI clock plan and any HyperRAM IP regeneration remain unresolved.
 
 ## Current status
 
-The stream-side building blocks are staged, but **there is not yet an integrated top-level or Gowin project manifest**. The original camera capture/HyperRAM writer has not yet been extracted into the HDMI top. The shared scheduler, frame ownership, verified frame address map and final clock plan remain to be implemented.
+The stream-side building blocks are staged, but **there is not yet an integrated top-level or Gowin project manifest**. The shared scheduler, frame ownership, integrated UART-free top and final clock plan remain to be implemented.
 
 No testbench will be added per user instruction; validation will be performed directly on the board. No simulation, Gowin compile, synthesis, P&R, timing closure or board validation is currently claimed.
 
-See `WORK_LOG/CURRENT_STATE.md` and `WORK_LOG/0022-two-stream-fifos-and-frame-ownership.md`.
+See `WORK_LOG/CURRENT_STATE.md` and the numbered work logs.
