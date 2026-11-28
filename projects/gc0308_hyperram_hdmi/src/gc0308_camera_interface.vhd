@@ -730,9 +730,10 @@ begin
                         end if;
 
                     when CAP_CAPTURE =>
-                        -- VSYNC and HSYNC are active high in the selected
-                        -- GC0308 configuration. Exactly G_FRAME_WIDTH*2 bytes
-                        -- are accepted from each of G_FRAME_HEIGHT active lines.
+                        -- VSYNC is high during active frame time and low during the sync pulse;
+                        -- HSYNC is high during active line time. This matches the
+                        -- datasheet's low-active VSYNC / high-active HSYNC timing.
+                        -- Exactly G_FRAME_WIDTH*2 bytes are accepted from each line.
                         if cam_vsync = '0' then
                             capture_active_sig <= '0';
 
