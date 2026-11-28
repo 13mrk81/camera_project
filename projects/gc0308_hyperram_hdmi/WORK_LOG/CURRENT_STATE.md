@@ -102,3 +102,11 @@ A candidate to investigate is retaining PLL #1 for 8 -> 24 MHz and repurposing P
 
 - IPUG944-2.1E gives W956x8MKY maximum operating frequency 200MHz. Its parameter table lists several selectable Memory Clock ranges (50–100/50–166/50–200MHz) depending on device/configuration; do not attribute 50–166MHz specifically to W956x8MKY without checking the table/generator mapping.
 - 125.875MHz is below the documented 200MHz W956x8MKY maximum, but exact installed-generator support and timing closure still require local verification. See WORK_LOG/0020.
+
+## Original capture/write path audit (2026-11-28)
+
+- The original top is trigger-driven and one-shot. Capture FIFO #1 is drained by the HyperRAM writer as capture proceeds; the complete frame is not buffered on-chip before writing.
+- The original sequencing starts readout only after the write-complete event. Its shared HyperRAM mux gives the writer priority during write command/data states; it does not implement sustained concurrent camera-write and HDMI-read scheduling.
+- The HDMI frame reader and RGB565 stream adapter each consume one frame and stop in `ST_DONE`; neither repeats the same frame for the second 60 Hz HDMI refresh.
+- A live 30 fps camera / approximately 60 Hz HDMI implementation therefore needs explicit frame ownership (preventing overwrite during display), repeated reads, and a single HyperRAM transaction scheduler. See WORK_LOG/0021.
+- The RGB565 FIFO adapter's prefetch behavior has not yet been verified by a directed GHDL testbench.
