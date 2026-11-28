@@ -1,0 +1,18 @@
+-d /home/mrk/D_project/camera_project/projects/gc0308_hyperram_hdmi/impl/gwsynthesis/gc0308_hyperram_hdmi.vg
+-p GW1NSR-4C-QFN48P-6
+-pn GW1NSR-LV4CQN48PC6/I5
+-cst /home/mrk/D_project/camera_project/projects/gc0308_hyperram_hdmi/constraints/gc0308_hyperram_hdmi.cst
+-cfg /home/mrk/D_project/camera_project/projects/gc0308_hyperram_hdmi/impl/pnr/device.cfg
+-sdc /home/mrk/D_project/camera_project/projects/gc0308_hyperram_hdmi/constraints/gc0308_hyperram_hdmi.sdc
+-bit
+-tr
+-ph
+-timing
+-cst_error
+-convert_sdp32_36_to_sdp16_18
+-place_option 0
+-route_option 0
+-clock_route_order 0
+-correct_hold 1
+-route_maxfan 23
+-global_freq 50.000

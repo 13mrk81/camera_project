@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Module name="gc0308_hyperram_hdmi_top" Register="419" Alu="30" Lut="662" Bsram="2" T_Register="2185(419)" T_Alu="211(30)" T_Lut="2926(662)" T_MULTALU36X18="3(0)" T_Bsram="8(2)">
+ <SubModule name="u_pll_video"/>
+ <SubModule name="u_pll_hyperram"/>
+ <SubModule name="u_div5"/>
+ <SubModule name="u_camera" Register="155" Alu="22" Lut="482" Bsram="1" T_Register="205(155)" T_Alu="22(22)" T_Lut="596(482)" T_Bsram="1(1)">
+  <SubModule name="u_i2c_master" Register="50" Lut="114" T_Register="50(50)" T_Lut="114(114)"/>
+ </SubModule>
+ <SubModule name="u_packer" Register="113" Lut="179" T_Register="113(113)" T_Lut="179(179)"/>
+ <SubModule name="u_input_fifo" Register="97" Alu="12" Lut="68" Bsram="4" T_Register="97(97)" T_Alu="12(12)" T_Lut="68(68)" T_Bsram="4(4)"/>
+ <SubModule name="u_cam_start_cdc" Register="5" Lut="2" T_Register="5(5)" T_Lut="2(2)"/>
+ <SubModule name="u_packer_done_cdc" Register="5" Lut="2" T_Register="5(5)" T_Lut="2(2)"/>
+ <SubModule name="u_display_done_cdc" Register="5" Lut="2" T_Register="5(5)" T_Lut="2(2)"/>
+ <SubModule name="u_slots" Register="37" Lut="90" MULTALU36X18="3" T_Register="37(37)" T_Lut="90(90)" T_MULTALU36X18="3(3)"/>
+ <SubModule name="u_writer" Register="323" Lut="159" T_Register="323(323)" T_Lut="159(159)"/>
+ <SubModule name="u_reader" Register="62" Lut="152" T_Register="62(62)" T_Lut="152(152)"/>
+ <SubModule name="u_output_fifo" Register="81" Alu="30" Lut="74" Bsram="1" T_Register="81(81)" T_Alu="30(30)" T_Lut="74(74)" T_Bsram="1(1)"/>
+ <SubModule name="u_arbiter" Register="329" Lut="269" T_Register="329(329)" T_Lut="269(269)"/>
+ <SubModule name="u_rgb_stream" Register="92" Lut="131" T_Register="92(92)" T_Lut="131(131)"/>
+ <SubModule name="u_svo_stream_tx" Register="8" Lut="2" T_Register="412(8)" T_Alu="117(0)" T_Lut="540(2)">
+  <SubModule name="u_svo_enc" Register="290" Alu="12" Lut="241" T_Register="290(290)" T_Alu="12(12)" T_Lut="241(241)"/>
+  <SubModule name="u_tmds_red" Register="38" Alu="35" Lut="91" T_Register="38(38)" T_Alu="35(35)" T_Lut="91(91)"/>
+  <SubModule name="u_tmds_green" Register="38" Alu="35" Lut="114" T_Register="38(38)" T_Alu="35(35)" T_Lut="114(114)"/>
+  <SubModule name="u_tmds_blue" Register="38" Alu="35" Lut="92" T_Register="38(38)" T_Alu="35(35)" T_Lut="92(92)"/>
+ </SubModule>
+</Module>

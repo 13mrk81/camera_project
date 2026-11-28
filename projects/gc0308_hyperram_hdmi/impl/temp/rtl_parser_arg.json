@@ -1,0 +1,105 @@
+{
+ "Device" : "GW1NSR-4C",
+ "Files" : [
+  {
+   "Path" : "/home/mrk/D_project/camera_project/projects/gc0308_hyperram_hdmi/src/gowin_clkdiv/Gowin_CLKDIV.v",
+   "Type" : "verilog"
+  },
+  {
+   "Path" : "/home/mrk/D_project/camera_project/projects/gc0308_hyperram_hdmi/src/hdmi_core/svo_defines.vh",
+   "Type" : "verilog"
+  },
+  {
+   "Path" : "/home/mrk/D_project/camera_project/projects/gc0308_hyperram_hdmi/src/hdmi_core/svo_enc.v",
+   "Type" : "verilog"
+  },
+  {
+   "Path" : "/home/mrk/D_project/camera_project/projects/gc0308_hyperram_hdmi/src/hdmi_core/svo_stream_tx.v",
+   "Type" : "verilog"
+  },
+  {
+   "Path" : "/home/mrk/D_project/camera_project/projects/gc0308_hyperram_hdmi/src/hdmi_core/svo_tmds.v",
+   "Type" : "verilog"
+  },
+  {
+   "Path" : "/home/mrk/D_project/camera_project/projects/gc0308_hyperram_hdmi/src/hdmi_core/svo_utils.v",
+   "Type" : "verilog"
+  },
+  {
+   "Path" : "/home/mrk/D_project/camera_project/projects/gc0308_hyperram_hdmi/src/gowin_pllvr/Gowin_PLLVR_HYPERRAM.v",
+   "Type" : "verilog"
+  },
+  {
+   "Path" : "/home/mrk/D_project/camera_project/projects/gc0308_hyperram_hdmi/src/gowin_pllvr/gowin_pllvr.v",
+   "Type" : "verilog"
+  },
+  {
+   "Library" : "work",
+   "Path" : "/home/mrk/D_project/camera_project/projects/gc0308_hyperram_hdmi/src/async_fifo_32.vhd",
+   "Type" : "vhdl"
+  },
+  {
+   "Library" : "work",
+   "Path" : "/home/mrk/D_project/camera_project/projects/gc0308_hyperram_hdmi/src/camera_interface.vhd",
+   "Type" : "vhdl"
+  },
+  {
+   "Library" : "work",
+   "Path" : "/home/mrk/D_project/camera_project/projects/gc0308_hyperram_hdmi/src/frame_slot_controller.vhd",
+   "Type" : "vhdl"
+  },
+  {
+   "Library" : "work",
+   "Path" : "/home/mrk/D_project/camera_project/projects/gc0308_hyperram_hdmi/src/gc0308_hyperram_hdmi_top.vhd",
+   "Type" : "vhdl"
+  },
+  {
+   "Library" : "work",
+   "Path" : "/home/mrk/D_project/camera_project/projects/gc0308_hyperram_hdmi/src/hyperram_burst_arbiter.vhd",
+   "Type" : "vhdl"
+  },
+  {
+   "Library" : "work",
+   "Path" : "/home/mrk/D_project/camera_project/projects/gc0308_hyperram_hdmi/src/hyperram_frame_reader.vhd",
+   "Type" : "vhdl"
+  },
+  {
+   "Library" : "work",
+   "Path" : "/home/mrk/D_project/camera_project/projects/gc0308_hyperram_hdmi/src/hyperram_frame_writer.vhd",
+   "Type" : "vhdl"
+  },
+  {
+   "Library" : "work",
+   "Path" : "/home/mrk/D_project/camera_project/projects/gc0308_hyperram_hdmi/src/hyperram_memory_interface/hyperram_memory_interface.vhd",
+   "Type" : "vhdl"
+  },
+  {
+   "Library" : "work",
+   "Path" : "/home/mrk/D_project/camera_project/projects/gc0308_hyperram_hdmi/src/i2c_master_nack.vhd",
+   "Type" : "vhdl"
+  },
+  {
+   "Library" : "work",
+   "Path" : "/home/mrk/D_project/camera_project/projects/gc0308_hyperram_hdmi/src/pulse_toggle_cdc.vhd",
+   "Type" : "vhdl"
+  },
+  {
+   "Library" : "work",
+   "Path" : "/home/mrk/D_project/camera_project/projects/gc0308_hyperram_hdmi/src/rgb565_fifo_stream.vhd",
+   "Type" : "vhdl"
+  },
+  {
+   "Library" : "work",
+   "Path" : "/home/mrk/D_project/camera_project/projects/gc0308_hyperram_hdmi/src/rgb565_live_frame_packer.vhd",
+   "Type" : "vhdl"
+  }
+ ],
+ "IncludePath" : [
+
+ ],
+ "LoopLimit" : 2000,
+ "ResultFile" : "/home/mrk/D_project/camera_project/projects/gc0308_hyperram_hdmi/impl/temp/rtl_parser.result",
+ "Top" : "gc0308_hyperram_hdmi_top",
+ "VerilogStd" : "verilog_2001",
+ "VhdlStd" : "vhdl_93"
+}

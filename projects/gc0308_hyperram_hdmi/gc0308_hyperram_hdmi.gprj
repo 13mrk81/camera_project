@@ -6,7 +6,8 @@
     <Device name="GW1NSR-4C" pn="GW1NSR-LV4CQN48PC6/I5">gw1nsr4c-000</Device>
     <FileList>
         <File path="src/gowin_clkdiv/Gowin_CLKDIV.v" type="file.verilog" enable="1"/>
-        <File path="src/gowin_pllvr/Gowin_PLLVR.v" type="file.verilog" enable="1"/>
+        <File path="src/gowin_pllvr/Gowin_PLLVR_HYPERRAM.v" type="file.verilog" enable="1"/>
+        <File path="src/gowin_pllvr/gowin_pllvr.v" type="file.verilog" enable="1"/>
         <File path="src/hdmi_core/svo_defines.vh" type="file.verilog" enable="1"/>
         <File path="src/hdmi_core/svo_enc.v" type="file.verilog" enable="1"/>
         <File path="src/hdmi_core/svo_stream_tx.v" type="file.verilog" enable="1"/>
@@ -24,7 +25,6 @@
         <File path="src/pulse_toggle_cdc.vhd" type="file.vhdl" enable="1"/>
         <File path="src/rgb565_fifo_stream.vhd" type="file.vhdl" enable="1"/>
         <File path="src/rgb565_live_frame_packer.vhd" type="file.vhdl" enable="1"/>
-        <File path="src/gowin_pllvr/gowin_pllvr_hyperram.vhd" type="file.vhdl" enable="1"/>
         <File path="constraints/gc0308_hyperram_hdmi.cst" type="file.cst" enable="1"/>
         <File path="constraints/gc0308_hyperram_hdmi.sdc" type="file.sdc" enable="1"/>
     </FileList>

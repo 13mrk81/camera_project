@@ -7,22 +7,22 @@
 
 -mod_name Gowin_PLLVR
 -file_name gowin_pllvr
--path /home/mrk/Projects/FPGA/gowin/HYPER_RAM/HYPER_RAM_CONTROL/src/gowin_pllvr/
+-path /home/mrk/D_project/camera_project/projects/gc0308_hyperram_hdmi/src/gowin_pllvr/
 -type PLL
 -pllvr true
--file_type vhdl
+-file_type vlg
 -dev_type GW1NSR-4C
 -dyn_idiv_sel false
--idiv_sel 1
+-idiv_sel 3
 -dyn_fbdiv_sel false
--fbdiv_sel 4
+-fbdiv_sel 14
 -dyn_odiv_sel false
 -odiv_sel 8
 -dyn_da_en true
 -rst_sig false
 -rst_sig_p false
 -pll_reg false
--fclkin 24
+-fclkin 27
 -clkfb_sel 0
 -en_lock true
 -clkout_bypass false
