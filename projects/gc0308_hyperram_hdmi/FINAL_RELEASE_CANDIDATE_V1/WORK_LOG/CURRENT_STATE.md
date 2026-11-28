@@ -23,6 +23,9 @@ The previous top-level used `clk8` from FPGA pin 10. Tang Nano 4K uses pin 10 fo
 - video PLL IPC: aligned to 126 MHz.
 - CST/SDC: remove pin10 clock assignment; generated clocks remain to be verified.
 
+## Reset input constraint
+Pin 15 (`key2_n_i`) uses internal pull-up as in the Sipeed key reference; see audit report and work log 0029.
+
 ## Project manifest order
 The Candidate GPRJ now lists direct dependencies before users: I2C master before camera interface and the top-level after its RTL dependencies. See WORK_LOG/0028-explicit-project-dependency-order.md.
 

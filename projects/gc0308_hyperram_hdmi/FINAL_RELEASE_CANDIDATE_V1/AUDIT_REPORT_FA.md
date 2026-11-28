@@ -138,3 +138,7 @@ Candidate اصلاحات زیر را دارد:
 - Community HDMI TX reference: https://github.com/dhia-zerrari/nano4k_hdmi_tx
 
 در release نهایی باید commit/tag منابع upstream نیز ثبت شوند تا ممیزی قابل تکرار بماند.
+
+
+## 9. Reset input pull-up
+ورودی `key2_n_i` روی pin 15 از `PULL_MODE=NONE` به `PULL_MODE=UP` تغییر داده شده است. مثال رسمی Sipeed برای کلید متصل به pin 15 از pull-up استفاده می‌کند؛ این کار باعث می‌شود ورودی reset در حالت رها بودن کلید floating نماند. نوع IO و شماره پایه عوض نشده‌اند.
