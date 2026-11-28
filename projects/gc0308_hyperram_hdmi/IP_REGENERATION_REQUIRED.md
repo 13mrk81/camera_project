@@ -1,21 +1,50 @@
-# Required Gowin IP regeneration before compiling
+# HyperRAM IP restoration and clock configuration
 
-The top-level clock plan reuses the board's two PLLs:
+The HyperRAM interface is restored from the known-good original camera project at
+`gowin_cameradrive/src/hyperram_memory_interface/`.
+
+## Proven HyperRAM configuration
+
+The original working project uses:
+
+- Device: GW1NSR-4C
+- Memory: W956x8MKY
+- Physical PSRAM width: 8
+- User data width: 32 bits (`DQ_WIDTH=8`, generated user data width = 4 x DQ_WIDTH)
+- Address width: 22
+- Burst mode: 32
+- Initial latency: 6
+- Clock type: differential
+- Drive strength: 34 ohm
+- PASR: full
+- Refresh: normal
+- Memory clock: 96 MHz
+
+The current project's checked-in generated VHDL file
+`src/hyperram_memory_interface/hyperram_memory_interface.vhd` has the same
+Git blob SHA as the original known-good project file. It is therefore retained
+unchanged and enabled in the Gowin project. The stale temporary instantiation
+template has been replaced with the original 8-bit physical / 32-bit user
+interface template.
+
+## Clock domains
 
 - PLL #1: clk8 (8 MHz) -> clk24 (24 MHz), preserving the original camera/SCCB clock.
-- PLL #2: hdmi_ref_clk (27 MHz) -> 125.875 MHz, using the Sipeed Tang Nano 4K HDMI reference PLL settings.
-- Gowin CLKDIV: 125.875 MHz -> 25.175 MHz pixel clock.
-- The same 125.875 MHz clock is connected to HyperRAM `memory_clk`.
+- HyperRAM PLL: clk24 (24 MHz) -> clk96 (96 MHz), copied from the known-good
+  original camera project's PLL configuration and renamed
+  `Gowin_PLLVR_HYPERRAM` to avoid collision with the HDMI PLL module.
+- HDMI PLL: hdmi_ref_clk (27 MHz) -> clk125875 (125.875 MHz), retained for HDMI.
+- Gowin CLKDIV: clk125875 / 5 -> 25.175 MHz HDMI pixel clock.
+- HyperRAM IP `memory_clk` is driven by clk96; its `clk_out` drives the
+  HyperRAM user logic clock domain.
 
-The HyperRAM IP configuration in `src/hyperram_memory_interface/hyperram_memory_interface.ipc` is therefore set to `MEMORY_CLK=126` (MHz), the nearest integer configuration value to 125.875 MHz. The existing checked-in generated HyperRAM RTL was produced for 96 MHz and MUST NOT be used with this top-level.
+Do not change the HyperRAM IP back to 126 MHz while using the 96 MHz generated
+IP. If the HyperRAM IP is intentionally regenerated in the future, preserve
+the proven interface widths and make its MEMORY_CLK setting match the actual
+clock connected to `memory_clk`.
 
-In Gowin IDE V1.9.11.03:
+## Current validation boundary
 
-1. Open `gc0308_hyperram_hdmi.gprj`.
-2. Open the HyperRAM IP Core Generator entry at `src/hyperram_memory_interface/hyperram_memory_interface.ipc`.
-3. Confirm target GW1NSR-4C, W956x8MKY, x8, 22-bit address, Burst Mode 32, 126 MHz.
-4. Regenerate the IP output for VHDL at the existing `src/hyperram_memory_interface/` path.
-5. Ensure the regenerated `HyperRAM_Memory_Interface_Top` source is included in the project.
-6. Confirm the generated `clk_out` user clock is approximately 62.9375 MHz and re-check the BL32 timing constraints.
-
-Do not compile or program with the old 96 MHz generated HyperRAM source connected to the 125.875 MHz memory clock.
+The RTL and project manifest have been statically reconciled against the
+original HyperRAM IP configuration and interface. This does not constitute a
+Gowin synthesis, place-and-route, timing-closure, or board-level validation.
