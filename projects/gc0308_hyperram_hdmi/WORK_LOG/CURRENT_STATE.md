@@ -2,7 +2,7 @@
 
 Last updated: 2026-11-28
 Branch: feature/gc0308-hyperram-hdmi
-Last work-log entry: 0025-live-writer-slot-manager-and-top-level.md
+Last work-log entry: 0026-integration-audit-and-port-correction.md
 
 ## User decisions
 
@@ -20,7 +20,7 @@ Last work-log entry: 0025-live-writer-slot-manager-and-top-level.md
 - `hyperram_burst_arbiter.vhd`: single-owner shared HyperRAM user interface.
 - `hyperram_frame_reader.vhd`: dynamic base address and restartable full-frame read.
 - `frame_slot_controller.vhd`: four-slot ownership ring.
-- `gc0308_hyperram_hdmi_top.vhd`: connects camera, both streaming FIFOs, HyperRAM path, SVO and TMDS.
+- `gc0308_hyperram_hdmi_top.vhd`: connects camera, both streaming FIFOs, HyperRAM path, SVO and TMDS; exposes the 24 MHz camera master clock on the top-level.
 
 ## Frame map
 
@@ -48,4 +48,4 @@ Last work-log entry: 0025-live-writer-slot-manager-and-top-level.md
 
 ## Validation status
 
-No testbench, simulation, Gowin compile, synthesis, P&R, timing/CDC closure or board test has been performed. The top-level is an integration candidate, **not yet build-verified**. Actual camera frame rate and SVO timing/prefetch must be checked on hardware.
+No testbench, simulation, Gowin compile, synthesis, P&R, timing/CDC closure or board test has been performed. GHDL is not installed in the current execution environment. The top-level is an integration candidate, **not yet build-verified**. Actual camera frame rate and SVO timing/prefetch must be checked on hardware.
