@@ -28,6 +28,7 @@ end entity;
 architecture rtl of gc0308_hyperram_hdmi_top is
     component Gowin_PLLVR_1 is port(clkout : out std_logic; clkin : in std_logic); end component;
     component Gowin_PLLVR is port(clkout : out std_logic; lock : out std_logic; clkin : in std_logic); end component;
+    component Gowin_PLLVR_HYPERRAM is port(clkout : out std_logic; lock : out std_logic; clkin : in std_logic); end component;
     component Gowin_CLKDIV is port(clkout : out std_logic; hclkin : in std_logic; resetn : in std_logic); end component;
     component svo_stream_tx is
         port (
@@ -60,7 +61,8 @@ architecture rtl of gc0308_hyperram_hdmi_top is
     end component;
 
     signal rst_meta, rst_n : std_logic := '0';
-    signal clk24, clk125875, clk_pixel, pll_locked : std_logic;
+    signal clk24, clk96, clk125875, clk_pixel, pll_locked, hyperram_pll_locked : std_logic;
+    signal hyperram_rst_n : std_logic;
     signal usr_clk, init_calib, ip_rst_n : std_logic;
     signal usr_rst_meta, usr_rst_n : std_logic := '0';
     signal pixel_rst_meta, pixel_rst_n : std_logic := '0';
@@ -128,13 +130,17 @@ begin
 
     u_pll_cam : Gowin_PLLVR_1 port map(clkout=>clk24, clkin=>clk8);
     u_pll_video : Gowin_PLLVR port map(clkout=>clk125875, lock=>pll_locked, clkin=>hdmi_ref_clk);
+    -- Preserve the proven camera-project HyperRAM clock: 24 MHz -> 96 MHz.
+    u_pll_hyperram : Gowin_PLLVR_HYPERRAM
+        port map(clkout=>clk96, lock=>hyperram_pll_locked, clkin=>clk24);
     u_div5 : Gowin_CLKDIV port map(clkout=>clk_pixel, hclkin=>clk125875, resetn=>rst_n and pll_locked);
 
     ip_rst_n <= rst_n and pll_locked;
+    hyperram_rst_n <= rst_n and hyperram_pll_locked;
 
-    process(usr_clk, ip_rst_n)
+    process(usr_clk, hyperram_rst_n)
     begin
-        if ip_rst_n='0' then usr_rst_meta<='0'; usr_rst_n<='0';
+        if hyperram_rst_n='0' then usr_rst_meta<='0'; usr_rst_n<='0';
         elsif rising_edge(usr_clk) then usr_rst_meta<=init_calib; usr_rst_n<=usr_rst_meta;
         end if;
     end process;
@@ -287,7 +293,7 @@ begin
 
     u_hyperram : HyperRAM_Memory_Interface_Top
         port map(
-            clk=>clk24, memory_clk=>clk125875, pll_lock=>pll_locked, rst_n=>ip_rst_n,
+            clk=>clk24, memory_clk=>clk96, pll_lock=>hyperram_pll_locked, rst_n=>hyperram_rst_n,
             O_hpram_ck=>O_hpram_ck, O_hpram_ck_n=>O_hpram_ck_n,
             IO_hpram_dq=>IO_hpram_dq, IO_hpram_rwds=>IO_hpram_rwds,
             O_hpram_cs_n=>O_hpram_cs_n, O_hpram_reset_n=>O_hpram_reset_n,
