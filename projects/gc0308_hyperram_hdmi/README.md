@@ -10,7 +10,7 @@ Exactly two streaming FIFOs are used:
 1. Camera to HyperRAM writer.
 2. HyperRAM reader to HDMI pixel stream.
 
-Four complete frames are stored in HyperRAM to decouple 30 fps capture, memory write completion and 60 Hz HDMI replay. This is not an additional on-chip streaming FIFO.
+Four complete frames are stored in HyperRAM to decouple 30 fps capture, memory write completion and 60 Hz HDMI replay. If no newer frame is READY at a display-frame boundary, the current display slot is replayed. This is not an additional on-chip streaming FIFO.
 
 ## Memory map
 
@@ -27,10 +27,9 @@ End-exclusive address: 1,228,800 units. Total storage: 2,457,600 bytes, within n
 
 ## Clocks
 
-- Camera/control PLL: 8 MHz -> 24 MHz.
-- HyperRAM PLL: 24 MHz -> 96 MHz, matching the known-good original camera project and the retained HyperRAM IP.
-- HDMI PLL: 27 MHz -> 125.875 MHz serializer clock.
-- HDMI CLKDIV /5: 25.175 MHz pixel clock.
+- Shared camera/HyperRAM PLL: 8 MHz -> 96 MHz (`CLKOUT`) and 24 MHz (`CLKOUTD`, `SDIV=4`). The 24 MHz output drives GC0308 XCLK/SCCB and the HyperRAM IP reference clock; 96 MHz drives HyperRAM `memory_clk`.
+- HDMI PLL: 27 MHz -> 126 MHz serializer clock (`CLKOUT`).
+- HDMI CLKDIV /5: 25.2 MHz pixel clock; the selected 640x480V timing totals 800x525, yielding 60 Hz.
 - HyperRAM IP `clk_out` supplies the user logic clock (nominally 48 MHz).
 
 The HyperRAM IP settings and generated VHDL are restored from the original working project. See `IP_REGENERATION_REQUIRED.md` for the exact provenance and validation boundary.

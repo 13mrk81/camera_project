@@ -24,11 +24,19 @@
 - One frame occupies 307,200 16-bit address units; four slots occupy 1,228,800 units, within the 22-bit address space.
 - `stream_start_armed` declaration initial value now matches its asynchronous reset value to address the reported DI0002 mismatch warning.
 
+## Additional integration corrections
+
+- Consolidated the 8 MHz -> 24 MHz camera PLL and 24 MHz -> 96 MHz HyperRAM PLL into one PLLVR: `CLKOUT=96 MHz`, `CLKOUTD=24 MHz` with `SDIV=4`. The HDMI PLL remains independent. This targets the Tang Nano 4K two-PLL device limit.
+- Replaced the absolute path to the HyperRAM PLL wrapper with the repository-relative source path.
+- Added a camera-PCLK-domain reset synchronizer for the packer and input FIFO write side; marked reset/CDC synchronizer stages with `async_reg` attributes.
+- The frame-slot controller now replays the current display slot if no newer READY frame exists at a display boundary, preventing the reader from remaining idle while waiting for the next captured frame.
+- Corrected the HDMI clock documentation: the checked-in PLL parameters produce 126 MHz from 27 MHz, then 25.2 MHz after CLKDIV /5 (not 125.875/25.175 MHz).
+
 ## Static-review limitations and open blockers
 
-This is a source-level reconciliation only. No Gowin synthesis, place-and-route, timing analysis, or board test was run from this environment. No testbench was added, consistent with the agreed direct-board validation approach.
+This is a source-level reconciliation only. No Gowin synthesis, place-and-route, timing analysis, or board test was run from this environment. The new CLKOUTD PLL configuration and frame-replay correction therefore remain to be confirmed in Gowin and on hardware. No testbench was added, consistent with the agreed direct-board validation approach.
 
-The previously reported PA2014 errors are **not fixed by the HyperRAM restoration**: `svo_stream_tx.v` still connects each `ELVDS_OBUF.OB` output to an internal `*_unused` wire rather than an entity output port. The four TMDS negative outputs / differential pin mapping need a separate, board-constraint-aware correction before P&R can be considered clean.
+The TMDS transmitter now uses `TLVDS_OBUF` for Tang Nano 4K and routes both `O` and `OB` to top-level positive/negative ports. The `.cst` retains Sipeed's Tang Nano 4K differential-pair `IO_LOC` notation on each positive port. PA2014 clearance still requires Gowin synthesis and place-and-route confirmation.
 
 A further CDC item remains for review: top-level `rst_n` is released synchronously to `clk8` but is also used as an asynchronous reset in camera-pixel-clock logic. Reset deassertion should be synchronized independently to `cam_pclk` before treating CDC/reset closure as complete.
 

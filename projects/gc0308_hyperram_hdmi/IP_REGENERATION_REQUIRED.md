@@ -29,12 +29,9 @@ interface template.
 
 ## Clock domains
 
-- PLL #1: clk8 (8 MHz) -> clk24 (24 MHz), preserving the original camera/SCCB clock.
-- HyperRAM PLL: clk24 (24 MHz) -> clk96 (96 MHz), copied from the known-good
-  original camera project's PLL configuration and renamed
-  `Gowin_PLLVR_HYPERRAM` to avoid collision with the HDMI PLL module.
-- HDMI PLL: hdmi_ref_clk (27 MHz) -> clk125875 (125.875 MHz), retained for HDMI.
-- Gowin CLKDIV: clk125875 / 5 -> 25.175 MHz HDMI pixel clock.
+- Shared camera/HyperRAM PLL: clk8 (8 MHz) -> clk96 (96 MHz) on `CLKOUT`, with `CLKOUTD` divided by `SDIV=4` producing clk24 (24 MHz). The 24 MHz output preserves GC0308 XCLK/SCCB and the HyperRAM IP reference-clock input; 96 MHz continues to drive `memory_clk`.
+- HDMI PLL: hdmi_ref_clk (27 MHz) -> clk125875 (126 MHz), retained for HDMI.
+- Gowin CLKDIV: clk125875 / 5 -> 25.2 MHz HDMI pixel clock.
 - HyperRAM IP `memory_clk` is driven by clk96; its `clk_out` drives the
   HyperRAM user logic clock domain.
 
