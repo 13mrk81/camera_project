@@ -2,7 +2,7 @@
 
 Last updated: 2026-11-28
 Branch: feature/gc0308-hyperram-hdmi
-Last work-log entry: 0017-hyperram-ip-clock-semantics.md
+Last work-log entry: 0018-camera-vs-hdmi-frame-rate.md
 
 ## Required baseline
 
@@ -78,3 +78,12 @@ A candidate to investigate is retaining PLL #1 for 8 -> 24 MHz and repurposing P
 - Read command is cmd=0, write command is cmd=1.
 - If HyperRAM PHY clock changes to 125.875 MHz, usr_clk becomes nominally 62.9375 MHz; all cycle-counted intervals/timeouts must be re-evaluated in time units.
 - Exact legacy IP generator settings and actual hardware behavior still require local validation. See WORK_LOG/0017.
+
+
+## Camera vs HDMI frame rate
+
+- Current SVO wrapper uses 640x480V at 60Hz. The timing table totals 800x525 pixels; current 25.175 MHz clock yields about 59.94Hz.
+- GC0308 VGA source target is 30fps at 24MHz XCLK.
+- Working assumption: preserve 60Hz HDMI timing and repeat each camera frame twice. This requires two full-frame reads per source frame if replayed from HyperRAM.
+- Updated ideal traffic: write 18.432 MB/s + read 36.864 MB/s = 55.296 MB/s, before overhead. The 96MHz/BL32 estimate of 80.64 MB/s leaves less margin and needs actual throughput validation.
+- rgb565_fifo_stream currently stops after one frame; replay/repeat behavior and continuous memory scheduling are not implemented. See WORK_LOG/0018.
