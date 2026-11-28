@@ -28,9 +28,8 @@ entity gc0308_hyperram_hdmi_top is
 end entity;
 
 architecture rtl of gc0308_hyperram_hdmi_top is
-    component Gowin_PLLVR_1 is port(clkout : out std_logic; clkin : in std_logic); end component;
     component Gowin_PLLVR is port(clkout : out std_logic; lock : out std_logic; clkin : in std_logic); end component;
-    component Gowin_PLLVR_HYPERRAM is port(clkout : out std_logic; lock : out std_logic; clkin : in std_logic); end component;
+    component Gowin_PLLVR_HYPERRAM is port(clkout : out std_logic; clkoutd : out std_logic; lock : out std_logic; clkin : in std_logic); end component;
     component Gowin_CLKDIV is port(clkout : out std_logic; hclkin : in std_logic; resetn : in std_logic); end component;
     component svo_stream_tx is
         port (
@@ -70,6 +69,7 @@ architecture rtl of gc0308_hyperram_hdmi_top is
     signal usr_clk, init_calib, ip_rst_n : std_logic;
     signal usr_rst_meta, usr_rst_n : std_logic := '0';
     signal pixel_rst_meta, pixel_rst_n : std_logic := '0';
+    signal cam_pclk_rst_meta, cam_pclk_rst_n : std_logic := '0';
 
     signal cam_clk_i, cam_frame_start, cam_frame_done, cam_frame_error : std_logic;
     signal cam_byte : std_logic_vector(7 downto 0);
@@ -125,6 +125,16 @@ architecture rtl of gc0308_hyperram_hdmi_top is
     signal stream_done_usr : std_logic;
     signal slot_error : std_logic;
     signal fault_summary : std_logic;
+
+    -- Keep synchronizer stages identifiable to synthesis and timing tools.
+    attribute async_reg : string;
+    attribute async_reg of usr_rst_meta : signal is "true";
+    attribute async_reg of pixel_rst_meta : signal is "true";
+    attribute async_reg of cam_pclk_rst_meta : signal is "true";
+    attribute async_reg of cam_pclk_rst_n : signal is "true";
+    attribute async_reg of packed_error_meta : signal is "true";
+    attribute async_reg of cam_error_meta : signal is "true";
+    attribute async_reg of overflow_meta : signal is "true";
 begin
     process(clk8, key2_n_i)
     begin
@@ -133,15 +143,26 @@ begin
         end if;
     end process;
 
-    u_pll_cam : Gowin_PLLVR_1 port map(clkout=>clk24, clkin=>clk8);
     u_pll_video : Gowin_PLLVR port map(clkout=>clk125875, lock=>pll_locked, clkin=>hdmi_ref_clk);
-    -- Preserve the proven camera-project HyperRAM clock: 24 MHz -> 96 MHz.
+    -- One PLL from 8 MHz generates 96 MHz for HyperRAM and CLKOUTD /4 = 24 MHz for GC0308/SCCB.
     u_pll_hyperram : Gowin_PLLVR_HYPERRAM
-        port map(clkout=>clk96, lock=>hyperram_pll_locked, clkin=>clk24);
-    u_div5 : Gowin_CLKDIV port map(clkout=>clk_pixel, hclkin=>clk125875, resetn=>rst_n and pll_locked);
+        port map(clkout=>clk96, clkoutd=>clk24, lock=>hyperram_pll_locked, clkin=>clk8);
+    u_div5 : Gowin_CLKDIV port map(clkout=>clk_pixel, hclkin=>clk125875, resetn=>ip_rst_n);
 
     ip_rst_n <= rst_n and pll_locked;
     hyperram_rst_n <= rst_n and hyperram_pll_locked;
+
+    -- Asynchronous assertion, synchronous release in the external camera PCLK domain.
+    process(cam_pclk, hyperram_rst_n)
+    begin
+        if hyperram_rst_n='0' then
+            cam_pclk_rst_meta<='0';
+            cam_pclk_rst_n<='0';
+        elsif rising_edge(cam_pclk) then
+            cam_pclk_rst_meta<='1';
+            cam_pclk_rst_n<=cam_pclk_rst_meta;
+        end if;
+    end process;
 
     process(usr_clk, hyperram_rst_n)
     begin
@@ -160,7 +181,7 @@ begin
     u_camera : entity work.camera_interface
         generic map(G_CLK_FREQ_HZ=>24000000, G_FRAME_WIDTH=>640, G_FRAME_HEIGHT=>480)
         port map(
-            clk24=>clk24, clkcam=>cam_clk_i, rst_n=>rst_n, rst_trigger=>'1',
+            clk24=>clk24, clkcam=>cam_clk_i, rst_n=>hyperram_rst_n, rst_trigger=>'1',
             capture_enable_i=>capture_enable,
             cam_sda=>cam_sda, cam_scl=>cam_scl, cam_pclk=>cam_pclk,
             cam_vsync=>cam_vsync, cam_hsync=>cam_hsync, cam_pix_data=>cam_pix_data,
@@ -175,7 +196,7 @@ begin
     u_packer : entity work.rgb565_live_frame_packer
         generic map(G_FRAME_WIDTH=>640, G_FRAME_HEIGHT=>480)
         port map(
-            cam_pclk=>cam_pclk, rst_n=>rst_n, frame_start_i=>cam_frame_start,
+            cam_pclk=>cam_pclk, rst_n=>cam_pclk_rst_n, frame_start_i=>cam_frame_start,
             cam_byte_i=>cam_byte, cam_byte_valid_i=>cam_byte_valid,
             cam_frame_done_i=>cam_frame_done, cam_frame_error_i=>cam_frame_error,
             packed_word_o=>packed_word, packed_valid_o=>packed_valid,
@@ -183,9 +204,9 @@ begin
             byte_count_o=>packed_bytes, word_count_o=>packed_words
         );
 
-    process(cam_pclk, rst_n)
+    process(cam_pclk, cam_pclk_rst_n)
     begin
-        if rst_n='0' then in_fifo_overflow<='0';
+        if cam_pclk_rst_n='0' then in_fifo_overflow<='0';
         elsif rising_edge(cam_pclk) then
             if cam_frame_start='1' then in_fifo_overflow<='0';
             elsif packed_valid='1' and in_fifo_full='1' then in_fifo_overflow<='1';
@@ -196,7 +217,7 @@ begin
     u_input_fifo : entity work.async_fifo_32
         generic map(G_ADDR_BITS=>11)
         port map(
-            wr_rst_n=>rst_n, rd_rst_n=>usr_rst_n, wr_clk=>cam_pclk,
+            wr_rst_n=>cam_pclk_rst_n, rd_rst_n=>usr_rst_n, wr_clk=>cam_pclk,
             wr_en_i=>packed_valid and not in_fifo_full, wr_data_i=>packed_word,
             wr_full_o=>in_fifo_full, wr_level_o=>in_fifo_wr_level,
             rd_clk=>usr_clk, rd_en_i=>in_fifo_rd_en, rd_data_o=>in_fifo_data,
@@ -205,10 +226,10 @@ begin
         );
 
     u_cam_start_cdc : entity work.pulse_toggle_cdc
-        port map(src_clk=>cam_pclk, src_rst_n=>rst_n, src_pulse_i=>cam_frame_start,
+        port map(src_clk=>cam_pclk, src_rst_n=>cam_pclk_rst_n, src_pulse_i=>cam_frame_start,
                  dst_clk=>usr_clk, dst_rst_n=>usr_rst_n, dst_pulse_o=>cam_frame_start_usr);
     u_packer_done_cdc : entity work.pulse_toggle_cdc
-        port map(src_clk=>cam_pclk, src_rst_n=>rst_n, src_pulse_i=>packed_done,
+        port map(src_clk=>cam_pclk, src_rst_n=>cam_pclk_rst_n, src_pulse_i=>packed_done,
                  dst_clk=>usr_clk, dst_rst_n=>usr_rst_n, dst_pulse_o=>packed_done_usr);
     u_display_done_cdc : entity work.pulse_toggle_cdc
         port map(src_clk=>clk_pixel, src_rst_n=>pixel_rst_n, src_pulse_i=>stream_done,

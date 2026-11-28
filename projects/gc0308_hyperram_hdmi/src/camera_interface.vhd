@@ -242,6 +242,12 @@ architecture rtl of camera_interface is
     signal capture_en_meta_pclk : std_logic := '0';
     signal capture_en_sync_pclk : std_logic := '0';
     attribute async_reg : string;
+    attribute async_reg of cap_rst_meta : signal is "true";
+    attribute async_reg of cap_rst_sync : signal is "true";
+    attribute async_reg of cfg_done_meta_pclk : signal is "true";
+    attribute async_reg of cfg_done_sync_pclk : signal is "true";
+    attribute async_reg of cfg_pass_meta_pclk : signal is "true";
+    attribute async_reg of cfg_pass_sync_pclk : signal is "true";
     attribute async_reg of capture_en_meta_pclk : signal is "true";
     attribute async_reg of capture_en_sync_pclk : signal is "true";
 

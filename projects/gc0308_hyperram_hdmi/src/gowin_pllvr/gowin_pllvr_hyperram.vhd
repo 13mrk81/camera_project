@@ -12,6 +12,7 @@ use IEEE.std_logic_1164.all;
 entity Gowin_PLLVR_HYPERRAM is
     port (
         clkout: out std_logic;
+        clkoutd: out std_logic;
         lock: out std_logic;
         clkin: in std_logic
     );
@@ -20,7 +21,6 @@ end Gowin_PLLVR_HYPERRAM;
 architecture Behavioral of Gowin_PLLVR_HYPERRAM is
 
     signal clkoutp_o: std_logic;
-    signal clkoutd_o: std_logic;
     signal clkoutd3_o: std_logic;
     signal gw_vcc: std_logic;
     signal gw_gnd: std_logic;
@@ -90,12 +90,12 @@ begin
 
     pllvr_inst: PLLVR
         generic map (
-            FCLKIN => "24",
+            FCLKIN => "8",
             DEVICE => "GW1NSR-4C",
             DYN_IDIV_SEL => "false",
             IDIV_SEL => 0,
             DYN_FBDIV_SEL => "false",
-            FBDIV_SEL => 3,
+            FBDIV_SEL => 11,
             DYN_ODIV_SEL => "false",
             ODIV_SEL => 8,
             PSDA_SEL => "0000",
@@ -109,7 +109,7 @@ begin
             CLKOUT_BYPASS => "false",
             CLKOUTP_BYPASS => "false",
             CLKOUTD_BYPASS => "false",
-            DYN_SDIV_SEL => 2,
+            DYN_SDIV_SEL => 4,
             CLKOUTD_SRC => "CLKOUT",
             CLKOUTD3_SRC => "CLKOUT"
         )
@@ -117,7 +117,7 @@ begin
             CLKOUT => clkout,
             LOCK => lock,
             CLKOUTP => clkoutp_o,
-            CLKOUTD => clkoutd_o,
+            CLKOUTD => clkoutd,
             CLKOUTD3 => clkoutd3_o,
             RESET => gw_gnd,
             RESET_P => gw_gnd,

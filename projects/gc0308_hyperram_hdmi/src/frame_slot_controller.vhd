@@ -97,8 +97,11 @@ begin
                 end loop;
                 if found then
                     sv(ds) := FREE; sv(chosen) := DISPLAYING; ds := chosen;
+                else
+                    -- No newer frame is ready: replay the current display slot.
+                    chosen := ds;
                 end if;
-                reader_base_reg <= slot_base(ds); reader_start_reg <= '1';
+                reader_base_reg <= slot_base(chosen); reader_start_reg <= '1';
             end if;
 
             if capture_frame_start_i = '1' then
