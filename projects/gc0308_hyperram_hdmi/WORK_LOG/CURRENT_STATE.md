@@ -2,7 +2,7 @@
 
 Last updated: 2026-11-28
 Branch: feature/gc0308-hyperram-hdmi
-Last work-log entry: 0019-memory-service-budget.md
+Last work-log entry: 0020-hyperram-frequency-range-clarification.md
 
 ## Required baseline
 
@@ -94,5 +94,11 @@ A candidate to investigate is retaining PLL #1 for 8 -> 24 MHz and repurposing P
 - With 30 unique camera frames/s and 60Hz HDMI replay, ideal traffic is 18.432 MB/s write + 36.864 MB/s read = 55.296 MB/s aggregate.
 - Current 21 usr_clk-cycle interval at 48MHz corresponds to 437.5ns; eight 32-bit words per interval is a simplified 73.14 MB/s service estimate before additional stalls.
 - At 125.875MHz Memory Clk, usr_clk is nominally 62.9375MHz; 21 cycles would be 333.7ns, but preserve real-time spacing only by recalculating the interval from measured timing.
-- 125.875MHz is inside the current IPUG944-2.1E documented 50–166MHz range and below the W956x8MKY 200MHz maximum, but local generator compatibility and IP regeneration remain mandatory.
+- 125.875MHz is below the W956x8MKY 200MHz maximum listed by IPUG944-2.1E; the generator's selectable frequency range is device/configuration-dependent and must be checked locally.
 - A shared command scheduler and safe frame ownership policy are not yet implemented. See WORK_LOG/0019.
+
+
+## HyperRAM frequency-range clarification
+
+- IPUG944-2.1E gives W956x8MKY maximum operating frequency 200MHz. Its parameter table lists several selectable Memory Clock ranges (50–100/50–166/50–200MHz) depending on device/configuration; do not attribute 50–166MHz specifically to W956x8MKY without checking the table/generator mapping.
+- 125.875MHz is below the documented 200MHz W956x8MKY maximum, but exact installed-generator support and timing closure still require local verification. See WORK_LOG/0020.
