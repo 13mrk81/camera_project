@@ -2,7 +2,7 @@
 
 Last updated: 2026-11-28
 Branch: feature/gc0308-hyperram-hdmi
-Last work-log entry: 0013-continuous-hyperram-frame-reader.md
+Last work-log entry: 0017-hyperram-ip-clock-semantics.md
 
 ## Required baseline
 
@@ -61,3 +61,20 @@ A candidate to investigate is retaining PLL #1 for 8 -> 24 MHz and repurposing P
 - Run synthesis, P&R, timing/CDC review and physical board validation.
 
 **This branch is not build-ready yet.** No simulation, synthesis, P&R or board test has been claimed.
+
+
+## 30 fps target (2026-11-28)
+
+- Required output: 640x480 RGB565 source, 30 fps; HDMI output uses 25.175 MHz pixel timing.
+- Payload: 614,400 bytes/frame; 18.432 MB/s per memory direction; 36.864 MB/s ideal aggregate for one write plus one read per frame.
+- Current HyperRAM config: W956x8MKY, x8 DDR, 32-bit user data, burst 32, 96 MHz. Gowin IPUG944-2.1E lists ~42% efficiency for burst 32, giving a rough estimate of 80.64 MB/s. This is a guide-level estimate, not measured board throughput.
+- Do not raise the 96 MHz memory clock solely to meet 30 fps. Verify actual write/read scheduling, FIFO margins, refresh/turnaround and simultaneous access first.
+- Existing original top is one-shot; sustained 30 fps is not proven. The HDMI branch's frame reader is not yet integrated with live capture/write or frame ownership. See WORK_LOG/0016 and 0017.
+
+## HyperRAM IP semantics verified from Gowin IPUG944-2.1E
+
+- clk_out is the user-design clock at half of Memory Clk; current 96 MHz PHY clock implies nominal 48 MHz usr_clk.
+- For continuous address operations, user address increment is burst length / 2. Burst Mode 32 therefore gives stride 16, matching the current reader assumption.
+- Read command is cmd=0, write command is cmd=1.
+- If HyperRAM PHY clock changes to 125.875 MHz, usr_clk becomes nominally 62.9375 MHz; all cycle-counted intervals/timeouts must be re-evaluated in time units.
+- Exact legacy IP generator settings and actual hardware behavior still require local validation. See WORK_LOG/0017.
