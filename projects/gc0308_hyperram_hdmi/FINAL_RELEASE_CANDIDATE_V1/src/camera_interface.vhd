@@ -174,12 +174,19 @@ architecture rtl of camera_interface is
     -- registers. Exposure/AEC registers are dynamic and are not compared.
     constant C_VERIFY_TABLE : reg_table_t := (
         (x"00", x"9B"), -- Chip ID (read-only)
+        (x"01", x"32"), (x"02", x"0C"), -- HBLANK / VBLANK frame timing
         (x"09", x"01"), (x"0A", x"E8"), -- 488-line sensor window -> 480 valid lines
         (x"0B", x"02"), (x"0C", x"88"), -- 648-pixel sensor window -> 640 valid pixels
+        (x"0F", x"01"), -- VB/HB timing mode
         (x"14", x"10"), -- no mirror / no flip
         (x"25", x"0F"), -- DVP data, PCLK, HSYNC, VSYNC enabled
         (x"26", x"03"), -- reference sync polarity
-        (x"28", x"00")  -- XCLK/PCLK divider register
+        (x"28", x"00"), -- XCLK/PCLK divider register
+        (x"E2", x"00"), (x"E3", x"78"),
+        (x"E4", x"00"), (x"E5", x"FE"),
+        (x"E6", x"01"), (x"E7", x"E0"),
+        (x"E8", x"01"), (x"E9", x"E0"),
+        (x"EA", x"01"), (x"EB", x"E0") -- anti-flicker / exposure level profile
     );
 
     type cfg_state_t is (

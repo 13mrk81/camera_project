@@ -35,12 +35,14 @@
 - [ ] I2C 7-bit address = 0x21
 - [ ] Chip ID = 0x9B
 - [ ] register 0x24 = 0xA6 (RGB565)
+- [ ] registerهای frame timing: 0x01=0x32، 0x02=0x0C، 0x0F=0x01 و 0xE2–0xEB مطابق profile readback شوند
 - [ ] register 0x25 = 0x0F و 0x26 = 0x03
 - [ ] 480 active lines/frame
 - [ ] 1280 valid bytes/active line
 - [ ] 614,400 bytes/frame و 153,600 کلمه 32-bit
 - [ ] بدون capture error و input FIFO overflow
-- [ ] 30 unique camera frames/s
+- [ ] اندازه‌گیری VSYNC در چند ثانیه و ثبت min/avg/max frame rate زیر نور معمول و کم
+- [ ] تأیید 30 unique camera frames/s در شرایط موردنیاز؛ به AEC و تغییر exposure توجه شود
 
 ## E. HyperRAM
 - [ ] init calibration و reset sequence درست

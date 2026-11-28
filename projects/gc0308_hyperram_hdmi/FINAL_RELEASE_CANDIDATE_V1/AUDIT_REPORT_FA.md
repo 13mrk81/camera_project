@@ -153,3 +153,16 @@ Candidate V1 now exposes:
 - `O_tmds_data_p[2:0]` and `O_tmds_data_n[2:0]`
 
 The `OB` ports now map directly to the corresponding N ports through `svo_stream_tx` and the VHDL top-level. The CST retains Sipeed's differential pair location convention on each P port; no duplicate N-side pin locations were invented. This is a static RTL correction, not a claim that Gowin P&R has been rerun.
+
+
+## 11. GC0308 frame-rate qualification — do not assume fixed 30 fps
+
+The selected register sequence is based on Espressif's GC0308 default register profile, with `0x24` changed to `0xA6` for RGB565. The Candidate drives the sensor XCLK at 24 MHz. The GC0308 datasheet gives **up to** 30 fps in VGA at 24 MHz; it is a maximum rating, not a guarantee that every frame period remains 33.333 ms.
+
+The Linux GC0308 driver documents frame-time dependence on exposure time and AEC, noting that frame rate varies with ambient light when AEC is enabled. The Candidate writes `0x22=0x57` and `0xD2=0x90`, preserving automatic exposure behavior. Therefore 30 unique fps has not been established by register values alone.
+
+Espressif's newer sensor component also exposes a distinct 640x480 RGB565 profile qualified as 16 fps at 20 MHz XCLK. This is a separate tuned profile, not evidence that the Candidate necessarily runs at 16 fps or 30 fps. Do not linearly extrapolate its rate without measuring sensor timing.
+
+Candidate improvement: `C_VERIFY_TABLE` now reads back HBLANK `0x01=0x32`, VBLANK `0x02=0x0C`, timing mode `0x0F=0x01`, and exposure/anti-flicker threshold registers `0xE2–0xEB`. This checks that the intended timing profile was written; it does **not** prove the resulting frame rate.
+
+Release gate: measure consecutive VSYNC frame intervals for multiple seconds under representative lighting, record minimum/average/maximum fps, and confirm 30 unique frames/s if this is a hard requirement. If AEC reduces the rate, evaluate a controlled exposure/blanking profile as a separate sensor-tuning change; do not guess register edits.
