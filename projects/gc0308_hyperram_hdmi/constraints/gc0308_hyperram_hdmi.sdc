@@ -5,8 +5,8 @@ create_clock -name hdmi_ref_clk -period 37.037 [get_ports {hdmi_ref_clk}]
 # Generated clocks:
 #   clk96       = 8 MHz -> 96 MHz (single PLL, FBDIV/IDIV = 12, ODIV = 8)
 #   clk24       = clk96 / 4 = 24 MHz (same PLL's CLKOUTD, SDIV = 4)
-#   clk125875   = 27 MHz -> 126 MHz (HDMI serializer clock)
-#   clk_pixel   = clk125875 / 5 = 25.2 MHz (640x480V timing totals 800x525 => 60 Hz)
+#   clk126   = 27 MHz -> 126 MHz (HDMI serializer clock)
+#   clk_pixel   = clk126 / 5 = 25.2 MHz (640x480V timing totals 800x525 => 60 Hz)
 #   usr_clk     = HyperRAM IP clk_out (nominally clk96 / 2 = 48 MHz)
 #
 # Add/verify generated-clock constraints against the post-synthesis hierarchy

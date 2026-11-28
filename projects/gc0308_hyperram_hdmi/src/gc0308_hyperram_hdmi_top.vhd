@@ -64,11 +64,12 @@ architecture rtl of gc0308_hyperram_hdmi_top is
     end component;
 
     signal rst_meta, rst_n : std_logic := '0';
-    signal clk24, clk96, clk125875, clk_pixel, pll_locked, hyperram_pll_locked : std_logic;
+    signal clk24, clk96, clk126, clk_pixel, pll_locked, hyperram_pll_locked : std_logic;
     signal hyperram_rst_n : std_logic;
     signal usr_clk, init_calib, ip_rst_n : std_logic;
     signal usr_rst_meta, usr_rst_n : std_logic := '0';
     signal pixel_rst_meta, pixel_rst_n : std_logic := '0';
+    signal cam_ctrl_rst_meta, cam_ctrl_rst_n : std_logic := '0';
     signal cam_pclk_rst_meta, cam_pclk_rst_n : std_logic := '0';
 
     signal cam_clk_i, cam_frame_start, cam_frame_done, cam_frame_error : std_logic;
@@ -129,12 +130,19 @@ architecture rtl of gc0308_hyperram_hdmi_top is
     -- Keep synchronizer stages identifiable to synthesis and timing tools.
     attribute async_reg : string;
     attribute async_reg of usr_rst_meta : signal is "true";
+    attribute async_reg of usr_rst_n : signal is "true";
     attribute async_reg of pixel_rst_meta : signal is "true";
+    attribute async_reg of pixel_rst_n : signal is "true";
+    attribute async_reg of cam_ctrl_rst_meta : signal is "true";
+    attribute async_reg of cam_ctrl_rst_n : signal is "true";
     attribute async_reg of cam_pclk_rst_meta : signal is "true";
     attribute async_reg of cam_pclk_rst_n : signal is "true";
     attribute async_reg of packed_error_meta : signal is "true";
+    attribute async_reg of packed_error_usr : signal is "true";
     attribute async_reg of cam_error_meta : signal is "true";
+    attribute async_reg of cam_error_usr : signal is "true";
     attribute async_reg of overflow_meta : signal is "true";
+    attribute async_reg of overflow_usr : signal is "true";
 begin
     process(clk8, key2_n_i)
     begin
@@ -143,14 +151,26 @@ begin
         end if;
     end process;
 
-    u_pll_video : Gowin_PLLVR port map(clkout=>clk125875, lock=>pll_locked, clkin=>hdmi_ref_clk);
+    u_pll_video : Gowin_PLLVR port map(clkout=>clk126, lock=>pll_locked, clkin=>hdmi_ref_clk);
     -- One PLL from 8 MHz generates 96 MHz for HyperRAM and CLKOUTD /4 = 24 MHz for GC0308/SCCB.
     u_pll_hyperram : Gowin_PLLVR_HYPERRAM
         port map(clkout=>clk96, clkoutd=>clk24, lock=>hyperram_pll_locked, clkin=>clk8);
-    u_div5 : Gowin_CLKDIV port map(clkout=>clk_pixel, hclkin=>clk125875, resetn=>ip_rst_n);
+    u_div5 : Gowin_CLKDIV port map(clkout=>clk_pixel, hclkin=>clk126, resetn=>ip_rst_n);
 
     ip_rst_n <= rst_n and pll_locked;
     hyperram_rst_n <= rst_n and hyperram_pll_locked;
+
+    -- Synchronize reset release separately into the camera-control clock domain.
+    process(clk24, hyperram_rst_n)
+    begin
+        if hyperram_rst_n='0' then
+            cam_ctrl_rst_meta<='0';
+            cam_ctrl_rst_n<='0';
+        elsif rising_edge(clk24) then
+            cam_ctrl_rst_meta<='1';
+            cam_ctrl_rst_n<=cam_ctrl_rst_meta;
+        end if;
+    end process;
 
     -- Asynchronous assertion, synchronous release in the external camera PCLK domain.
     process(cam_pclk, hyperram_rst_n)
@@ -181,7 +201,7 @@ begin
     u_camera : entity work.camera_interface
         generic map(G_CLK_FREQ_HZ=>24000000, G_FRAME_WIDTH=>640, G_FRAME_HEIGHT=>480)
         port map(
-            clk24=>clk24, clkcam=>cam_clk_i, rst_n=>hyperram_rst_n, rst_trigger=>'1',
+            clk24=>clk24, clkcam=>cam_clk_i, rst_n=>cam_ctrl_rst_n, rst_trigger=>'1',
             capture_enable_i=>capture_enable,
             cam_sda=>cam_sda, cam_scl=>cam_scl, cam_pclk=>cam_pclk,
             cam_vsync=>cam_vsync, cam_hsync=>cam_hsync, cam_pix_data=>cam_pix_data,
@@ -353,7 +373,7 @@ begin
 
     u_svo_stream_tx : svo_stream_tx
         port map (
-            clk_pixel=>clk_pixel, clk_5x_pixel=>clk125875,
+            clk_pixel=>clk_pixel, clk_5x_pixel=>clk126,
             resetn=>rst_n, pll_locked=>pll_locked,
             pixel_valid_i=>stream_pixel_valid, pixel_ready_o=>stream_pixel_ready,
             pixel_data_i=>stream_pixel_data, pixel_sof_i=>stream_sof,
