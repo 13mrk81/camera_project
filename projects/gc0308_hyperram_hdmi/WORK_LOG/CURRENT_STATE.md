@@ -2,7 +2,7 @@
 
 Last updated: 2026-11-28
 Branch: feature/gc0308-hyperram-hdmi
-Last work-log entry: 0004-initial-integration-rtl.md
+Last work-log entry: 0005-gc0308-timing-review.md
 
 ## Goal
 
@@ -33,8 +33,8 @@ The existing GC custom 96 MHz / burst-32 HyperRAM writer/readout is preserved as
 
 ## Verified facts and design assumptions
 
-- GC0308 SCCB address 0x21; RGB565 register 0x24=0xA6; geometry 640x480; 1280 bytes/line.
-- Camera-interface capture output is registered in cam_pclk domain; adapter consumes bytes on the falling edge.
+- GC0308 SCCB address 0x21; RGB565 register 0x24=0xA6 (dedicated readback state); P0:0x25=0x0F enables DVP outputs; P0:0x26=0x03 gives high-valid line/frame signals with low-active VSYNC pulse; P0:0x28=0x00 selects divide-by-one; geometry 640x480 from window 648x488; 1280 bytes/line.
+- Camera-interface capture output is registered in cam_pclk domain; adapter consumes bytes on the falling edge. The previous MATLAB decoder assumes first byte is RGB565 MSB; the new adapter preserves that project convention.
 - VFB requires negative-polarity VSYNC and continuous DE within a line. The adapter puts VSYNC transitions and EOL markers through the same FIFO as pixel data.
 - Sipeed HyperRAM: W956x8MKY, x8 DQ, 159 MHz, burst128, user clock79.5 MHz.
 - Gowin published efficiency estimates: burst128 ~74%, burst32 ~42%. Estimated effective throughput: Sipeed ~235.32 MB/s; GC custom path ~80.64 MB/s.

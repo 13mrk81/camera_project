@@ -87,6 +87,8 @@ Clock domains that must be explicitly handled and constrained:
 
 A CDC inventory and reset-release review are mandatory. The Sipeed frame-buffer IP's internal crossings cannot be inspected at RTL.
 
+See also [GC0308 DVP timing notes](GC0308_DVP_TIMING.md) for the register-level sync, window-size, divider and RGB565 byte-order interpretation.
+
 ## 6. Data-width boundary
 
 The Sipeed frame-buffer ingress is 16-bit pixel data, one active pixel per asserted I_vin0_de clock. GC0308 exposes an 8-bit byte stream. The existing four-byte-to-32-bit storage packer is not used in this video path.

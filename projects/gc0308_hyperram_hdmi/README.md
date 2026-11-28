@@ -24,7 +24,7 @@ See the detailed integration review, current resume state, and the latest number
 - project/: Gowin project file.
 - constraints/: board pin and timing constraints.
 - sim/: adapter testbench, CLKDIV simulation model and run script.
-- docs/: source audit, interfaces, architecture choice and verification plan.
+- docs/: source audit, interfaces, architecture choice, GC0308 DVP timing notes and verification plan.
 - WORK_LOG/: chronological log and recovery state.
 
 ## Important constraints
