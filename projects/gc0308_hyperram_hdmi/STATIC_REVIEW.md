@@ -31,6 +31,7 @@
 - Added a camera-PCLK-domain reset synchronizer for the packer and input FIFO write side; marked reset/CDC synchronizer stages with `async_reg` attributes.
 - The frame-slot controller now replays the current display slot if no newer READY frame exists at a display boundary, preventing the reader from remaining idle while waiting for the next captured frame.
 - Corrected the HDMI clock documentation: the checked-in PLL parameters produce 126 MHz from 27 MHz, then 25.2 MHz after CLKDIV /5 (not 125.875/25.175 MHz).
+- Added generated-clock SDC constraints for clk96, clk24, clk126, and clk_pixel. The HyperRAM IP user clock and external camera PCLK still require confirmation/constraining from the final timing report and sensor timing.
 
 ## Static-review limitations and open blockers
 
