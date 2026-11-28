@@ -300,10 +300,11 @@ module video_top (
         .O_tmds_data_n (O_tmds_data_n)
     );
 
-    assign O_led = init_calib & cam_config_done & cam_config_pass &
-                   frame_seen & ~cam_frame_error & ~byte_pair_error &
-                   ~pixel_fifo_overflow & ~pixel_fifo_underflow &
-                   ~vin_full_seen & ~vout_underflow_seen;
+    // Tang Nano 4K status LED is active-low: low means healthy/ready.
+    assign O_led = ~(init_calib & cam_config_done & cam_config_pass &
+                     frame_seen & ~cam_frame_error & ~byte_pair_error &
+                     ~pixel_fifo_overflow & ~pixel_fifo_underflow &
+                     ~vin_full_seen & ~vout_underflow_seen);
 
 endmodule
 

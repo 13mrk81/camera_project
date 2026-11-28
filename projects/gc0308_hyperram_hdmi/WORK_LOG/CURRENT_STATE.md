@@ -2,7 +2,7 @@
 
 Last updated: 2026-11-28
 Branch: feature/gc0308-hyperram-hdmi
-Last work-log entry: 0005-gc0308-timing-review.md
+Last work-log entry: 0006-pclk-sync-and-status-review.md
 
 ## Goal
 
@@ -40,8 +40,9 @@ The existing GC custom 96 MHz / burst-32 HyperRAM writer/readout is preserved as
 - Gowin published efficiency estimates: burst128 ~74%, burst32 ~42%. Estimated effective throughput: Sipeed ~235.32 MB/s; GC custom path ~80.64 MB/s.
 - 640x480 RGB565 at30fps input +60Hz output requires about55.296 MB/s aggregate payload before overhead.
 - The original Sipeed TMDS PLL wrapper uses divider30 for CLKOUTD: 371.25/30=12.375 MHz, despite the .ipc target of12.5 MHz. The new wrapper uses divider16: 371.25/16=23.203125 MHz.
-- The new camera XCLK is close to, but not exactly, the GC0308's 24 MHz reference operating point. The sensor's actual PCLK, frame rate and image output must be checked on hardware.
+- The new camera XCLK is close to, but not exactly, the GC0308's 24 MHz reference operating point. P0:0x28=0 selects divide-by-one; actual PCLK and frame rate must still be measured. P0:0x26[5:4] are clear, so verify PCLK continuity around VSYNC transitions.
 - Existing GC project PNR report's expected HyperRAM pins: CK P1-13, CK_N P1-14, CS_N P1-15, RESET_N P1-22, DQ[0..7] P1-19/18/17/16/10/9/8/7, RWDS P1-6. New PNR report must match.
+- The adapter simulation does not model PCLK gating around VSYNC; add/perform that check after measuring the sensor's actual PCLK behavior.
 - No simulation, Gowin compile, synthesis, P&R or board test has been run in this environment.
 
 ## Next actions (ordered)

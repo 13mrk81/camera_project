@@ -10,8 +10,8 @@ Key pin assignments:
 - Camera VSYNC/HSYNC/PCLK: pins43/42/41.
 - Camera D[7:0]: pins22,21,17,19,20,18,16,23.
 - TMDS clock/data lanes: pin pairs 28/27, 30/29, 32/31, 35/34.
-- LED: pin10.
+- Status LED: pin10, active-low (low means healthy/ready).
 
 HyperRAM ports are auto-placed by the Gowin HyperRAM IP in the baseline projects. The previous GC project PNR report shows CK P1-13, CK_N P1-14, CS_N P1-15, RESET_N P1-22, DQ[0..7] P1-19/18/17/16/10/9/8/7 and RWDS P1-6. Compare the integrated project's PNR pin report against those exact locations before programming.
 
-The camera PCLK period in the SDC is provisional at 43.097 ns, based on the proposed 23.203125 MHz XCLK and the current sensor clock-divider configuration. Replace it with the measured/worst-case sensor PCLK period if the actual output differs. Review all generated-clock and CDC reports in Gowin; broad false-path exceptions are intentionally not added before inspecting the protected IP crossings.
+The camera PCLK period in the SDC is provisional at 43.097 ns, based on the proposed 23.203125 MHz XCLK and P0:0x28=0 divide-by-one setting. Measure the actual sensor PCLK. Also verify PCLK continuity around VSYNC transitions because P0:0x26[5:4] are clear in the current profile. Review all generated-clock and CDC reports in Gowin; broad false-path exceptions are intentionally not added before inspecting the protected IP crossings.

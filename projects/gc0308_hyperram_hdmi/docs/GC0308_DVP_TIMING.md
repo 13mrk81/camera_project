@@ -29,6 +29,8 @@ Do not invert cam_vsync merely because the signal is named VS_N. The signal's lo
 
 The project-local TMDS PLL produces a nominal 23.203125 MHz camera XCLK (371.25 MHz / 16). P0:0x28=0 selects divide-by-one at the sensor output divider stage, so no additional PCLK division is configured. The SDC currently uses 43.097 ns as a nominal PCLK period. Confirm the actual sensor PCLK on the board and replace the SDC period if measured output differs.
 
+Important caveat: P0:0x26[5:4] control whether PCLK is allowed around HSYNC/VSYNC. The current value 0x03 clears both bits. The camera capture FSM and the FIFO adapter observe VSYNC transitions only on cam_pclk edges. Verify with a scope that the sensor provides enough PCLK edges around both VSYNC transitions for the low-active sync pulse to be observed. The adapter unit test currently assumes PCLK continues through the sync interval; it does not model clock gating.
+
 The datasheet specifies up to 30 fps at 24 MHz in VGA mode. The selected XCLK is slightly below 24 MHz; actual frame rate also depends on blanking and exposure control, so measure it rather than assuming 30 fps.
 
 ## RGB565 byte order

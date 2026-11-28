@@ -15,4 +15,4 @@ The testbench drives two 640-pixel RGB565 lines with different blanking lengths 
 
 clkdiv_model.v is a behavioral model for the Gowin CLKDIV primitive and is for unit simulation only. It is not part of the Gowin project.
 
-This test has been written but not run yet. It does not verify the protected Gowin frame-buffer IP, HyperRAM controller, PLL implementation or HDMI serializer.
+This test has been written but not run yet. It assumes cam_pclk continues through VSYNC transitions; it does not model PCLK gating controlled by GC0308 register P0:0x26[5:4]. It does not verify the protected Gowin frame-buffer IP, HyperRAM controller, PLL implementation or HDMI serializer.
