@@ -1,60 +1,43 @@
-# Camera FPGA Projects
+# GC0308 + HyperRAM + HDMI
 
-This repository contains the Gowin camera/HyperRAM implementation and related RTL projects, protocol experiments, and supporting source files.
+This branch is dedicated to the HDMI implementation derived from the repository's
+known camera/HyperRAM project. It is **not** derived from Sipeed's OV2640
+camera-to-HDMI integration.
 
-## Repository layout
+## Authoritative starting points
 
-```text
-camera_project/
-├── gowin_cameradrive/                 # Main Gowin FPGA project
-├── projects/                          # Standalone RTL projects / experiments
-├── supporting_rtl/                    # Standalone/reference RTL files
-├── references/
-│   └── sipeed_tangnano4k/
-│       ├── hdmi_720p/                 # Standalone HDMI 720p example snapshot
-│       └── camera_hdmi/               # Camera-to-HDMI example snapshot
-├── docs/                              # Project notes and implementation references
-├── archives/                          # Packaged snapshots / ZIP archives
-├── previous_versions/                 # Preserved snapshots of former branches
-└── README.md
-```
+- Camera, GC0308 configuration, RGB565 capture, HyperRAM writer/reader and clock
+  generation: `camera_hdmi/` (copied from `main:gowin_cameradrive`).
+- HDMI timing, SVO encoder and TMDS output reference:
+  `references/sipeed_tangnano4k/hdmi_720p/`.
 
-## Main Gowin project
+The Sipeed reference is used only for HDMI output/timing/TMDS logic. Its camera
+capture path and VDMA/framebuffer path are not the source of this integration.
 
-The main hardware project is in `gowin_cameradrive/`. Open `gowin_cameradrive/HYPER_RAM_CONTROL.gprj` in Gowin EDA.
+## Intended signal path
 
-The project includes the camera capture path, RGB565 packing, asynchronous FIFO, HyperRAM interface IP, line readout logic, clock-generation IP, and timing/pin constraint files. Generated implementation outputs may need regeneration after source, device, constraint, or Gowin EDA version changes.
+GC0308 -> existing camera capture/RGB565 packing -> existing HyperRAM write
+path -> HyperRAM readout -> pixel/line buffering across clock domains ->
+RGB565 to RGB888 -> SVO video encoder -> TMDS serializer/output.
 
-## HDMI reference projects
+UART is to be removed from the HDMI top-level. The HyperRAM write path and
+camera initialization/configuration are to remain based on the camera project.
 
-Two complete Sipeed Tang Nano 4K examples are preserved as source snapshots under `references/sipeed_tangnano4k/`:
+## Clock and pin decisions
 
-- `hdmi_720p/`: standalone 720p HDMI video-output example. This is the first bring-up target and should be studied/tested independently with synthetic video.
-- `camera_hdmi/`: camera-to-HDMI example. The upstream design targets OV2640; it is a structural reference only, not a drop-in GC0308 implementation.
+- External `clk8`: 8 MHz, moved from FPGA pin 35 to FPGA pin 10.
+- Camera XCLK: preserve the existing 8 MHz -> 24 MHz PLL.
+- HyperRAM clocking: preserve the existing 24 MHz -> 96 MHz PLL.
+- HDMI TMDS data lane 2 remains on the HDMI example's pin 35/34 pair.
+- The unused `O_led` top-level output is removed to free pin 10 for `clk8`.
 
-Each snapshot includes source RTL, Gowin project files, IP configuration, and constraints. Generated programming files (`.fs`) and generated netlist outputs (`.vo`) are intentionally excluded. See each directory README for upstream revision and snapshot policy.
+These are the agreed integration constraints; the actual edited constraints and
+top-level must be checked before claiming the implementation is complete.
 
-The two projects remain isolated from the active camera/HyperRAM project. Do not add all their sources to one Gowin project; inspect top-levels, clocks, IP, constraints, and duplicate design-unit names first.
+## Status
 
-## Active camera stream protocol
-
-The main camera project has a one-way UART stream path. See the project-specific documentation for protocol, CDC/buffer assumptions, recovery instructions, and remaining hardware validation.
-
-## Supporting RTL
-
-`supporting_rtl/` contains standalone source files that may overlap with modules in the active project. Check entity names, ports, generics, clock assumptions, and source revision before reuse.
-
-## Documentation and archives
-
-- `docs/`: project notes and implementation references, including [HDMI reference notes](docs/HDMI_REFERENCES.md).
-- `archives/`: packaged project snapshots.
-- `previous_versions/`: source-tree snapshots of the 14 former branches, with original branch names and commit SHAs recorded in each `BRANCH_INFO.md`.
-
-## Working rules
-
-1. Keep project-specific generated IP and constraints with the project that uses them.
-2. Treat each directory under `projects/` and `references/` as an independent project unless its local documentation says otherwise.
-3. Before reusing RTL, compare interfaces and check for duplicate module/entity declarations.
-4. After changing RTL or constraints, rerun synthesis, place-and-route, timing analysis, and board-level verification as appropriate.
-5. The directories are ordinary snapshots, not Git submodules.
-
+Initial clean HDMI branch baseline created. The previous experimental
+Sipeed-camera-based integration is intentionally not used as the implementation
+baseline. RTL integration, UART removal, output buffering, constraints,
+simulation, Gowin synthesis/P&R and board validation remain pending until
+explicitly recorded in the work log.
