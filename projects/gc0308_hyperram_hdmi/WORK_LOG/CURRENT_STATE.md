@@ -2,7 +2,7 @@
 
 Last updated: 2026-11-28
 Branch: feature/gc0308-hyperram-hdmi
-Last work-log entry: 0006-pclk-sync-and-status-review.md
+Last work-log entry: 0007-pixel-pair-boundary-check.md
 
 ## Goal
 

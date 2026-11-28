@@ -94,7 +94,7 @@ module gc0308_rgb565_to_vfb #(
             if (cam_vsync != cam_vsync_prev) begin
                 cam_vsync_prev <= cam_vsync;
                 byte_phase <= 1'b0;
-                if (cam_byte_valid)
+                if (byte_phase || cam_byte_valid)
                     byte_pair_error <= 1'b1;
 
                 if (!fifo_full) begin
