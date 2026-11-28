@@ -46,7 +46,7 @@ module svo_enc #( `SVO_DEFAULT_PARAMS ) (
 	reg [`SVO_XYBITS-1:0] vcursor;
 
 	reg [3:0] ctrl_fifo [0:3];
-	reg [1:0] ctrl_fifo_wraddr, ctrl_fifo_rdaddr;
+	reg [2:0] ctrl_fifo_wraddr, ctrl_fifo_rdaddr;
 
 	reg [SVO_BITS_PER_PIXEL:0] pixel_fifo [0:7];
 	reg [2:0] pixel_fifo_wraddr, pixel_fifo_rdaddr;
@@ -54,7 +54,9 @@ module svo_enc #( `SVO_DEFAULT_PARAMS ) (
 	reg [SVO_BITS_PER_PIXEL+3:0] out_fifo [0:3];
 	reg [1:0] out_fifo_wraddr, out_fifo_rdaddr;
 
-	wire [1:0]  ctrl_fifo_fill =  ctrl_fifo_wraddr -  ctrl_fifo_rdaddr;
+	wire [2:0]  ctrl_fifo_fill =  ctrl_fifo_wraddr -  ctrl_fifo_rdaddr;
+	wire ctrl_fifo_full = (ctrl_fifo_wraddr[2] != ctrl_fifo_rdaddr[2]) &&
+	                      (ctrl_fifo_wraddr[1:0] == ctrl_fifo_rdaddr[1:0]);
 	wire [2:0] pixel_fifo_fill = pixel_fifo_wraddr - pixel_fifo_rdaddr;
 	wire [1:0]   out_fifo_fill =   out_fifo_wraddr -   out_fifo_rdaddr;
 
@@ -65,7 +67,7 @@ module svo_enc #( `SVO_DEFAULT_PARAMS ) (
 			ctrl_fifo_wraddr <= 0;
 			hcursor = 0;
 			vcursor = 0;
-		end else if (ctrl_fifo_wraddr + 2'd1 != ctrl_fifo_rdaddr) begin
+		end else if (!ctrl_fifo_full) begin
 			is_blank = 0;
 			is_hsync = 0;
 			is_vsync = 0;
@@ -88,7 +90,7 @@ module svo_enc #( `SVO_DEFAULT_PARAMS ) (
 				is_blank = 1;
 			end
 
-			ctrl_fifo[ctrl_fifo_wraddr] <= {is_blank, is_vsync, is_hsync, !hcursor && !vcursor};
+			ctrl_fifo[ctrl_fifo_wraddr[1:0]] <= {is_blank, is_vsync, is_hsync, !hcursor && !vcursor};
 			ctrl_fifo_wraddr <= ctrl_fifo_wraddr + 1;
 
 			if (hcursor == SVO_HOR_TOTAL-1) begin
@@ -120,16 +122,16 @@ module svo_enc #( `SVO_DEFAULT_PARAMS ) (
 			out_fifo_wraddr <= 0;
 		end else begin
 			if (ctrl_fifo_rdaddr != ctrl_fifo_wraddr && pixel_fifo_rdaddr != pixel_fifo_wraddr && out_fifo_wraddr + 2'd1 != out_fifo_rdaddr) begin
-				if (ctrl_fifo[ctrl_fifo_rdaddr][0] && !pixel_fifo[pixel_fifo_rdaddr][SVO_BITS_PER_PIXEL]) begin
+				if (ctrl_fifo[ctrl_fifo_rdaddr[1:0]][0] && !pixel_fifo[pixel_fifo_rdaddr][SVO_BITS_PER_PIXEL]) begin
 					// drop pixels until frame start is in sync
 					pixel_fifo_rdaddr <= pixel_fifo_rdaddr + 1;
 				end else
-				if (ctrl_fifo[ctrl_fifo_rdaddr][3]) begin
-					out_fifo[out_fifo_wraddr] <= {ctrl_fifo[ctrl_fifo_rdaddr], {SVO_BITS_PER_PIXEL{1'b0}}};
+				if (ctrl_fifo[ctrl_fifo_rdaddr[1:0]][3]) begin
+					out_fifo[out_fifo_wraddr] <= {ctrl_fifo[ctrl_fifo_rdaddr[1:0]], {SVO_BITS_PER_PIXEL{1'b0}}};
 					out_fifo_wraddr <= out_fifo_wraddr + 1;
 					ctrl_fifo_rdaddr <= ctrl_fifo_rdaddr + 1;
 				end else begin
-					out_fifo[out_fifo_wraddr] <= {ctrl_fifo[ctrl_fifo_rdaddr], pixel_fifo[pixel_fifo_rdaddr][SVO_BITS_PER_PIXEL-1:0]};
+					out_fifo[out_fifo_wraddr] <= {ctrl_fifo[ctrl_fifo_rdaddr[1:0]], pixel_fifo[pixel_fifo_rdaddr][SVO_BITS_PER_PIXEL-1:0]};
 					out_fifo_wraddr <= out_fifo_wraddr + 1;
 					ctrl_fifo_rdaddr <= ctrl_fifo_rdaddr + 1;
 					pixel_fifo_rdaddr <= pixel_fifo_rdaddr + 1;
