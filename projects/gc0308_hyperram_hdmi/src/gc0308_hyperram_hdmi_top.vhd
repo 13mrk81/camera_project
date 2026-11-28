@@ -114,7 +114,8 @@ architecture rtl of gc0308_hyperram_hdmi_top is
     signal out_fifo_rd_en : std_logic;
     signal out_fifo_data : std_logic_vector(31 downto 0);
 
-    signal stream_start, stream_start_armed : std_logic := '0';
+    signal stream_start : std_logic := '0';
+    signal stream_start_armed : std_logic := '1';
     signal stream_pixel_valid, stream_pixel_ready, stream_sof, stream_done, stream_error : std_logic;
     signal stream_pixel_data : std_logic_vector(23 downto 0);
     signal stream_done_usr : std_logic;
