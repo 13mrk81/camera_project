@@ -29,7 +29,6 @@ end entity;
 
 architecture rtl of gc0308_hyperram_hdmi_top is
     component Gowin_PLLVR is port(clkout : out std_logic; lock : out std_logic; clkin : in std_logic); end component;
-    component Gowin_PLLVR_HYPERRAM is port(clkout : out std_logic; clkoutd : out std_logic; lock : out std_logic; clkin : in std_logic); end component;
     component Gowin_CLKDIV is port(clkout : out std_logic; hclkin : in std_logic; resetn : in std_logic); end component;
     component svo_stream_tx is
         port (
@@ -83,6 +82,7 @@ architecture rtl of gc0308_hyperram_hdmi_top is
     signal packed_bytes, packed_words : unsigned(31 downto 0);
     signal in_fifo_full, in_fifo_empty, in_fifo_rd_valid : std_logic;
     signal in_fifo_wr_level, in_fifo_rd_level : unsigned(11 downto 0);
+    signal input_fifo_wr_en : std_logic;
     signal in_fifo_rd_en : std_logic;
     signal in_fifo_data : std_logic_vector(31 downto 0);
     signal in_fifo_overflow : std_logic := '0';
@@ -99,6 +99,7 @@ architecture rtl of gc0308_hyperram_hdmi_top is
     signal writer_addr : std_logic_vector(21 downto 0);
     signal writer_data : std_logic_vector(255 downto 0);
     signal writer_words : unsigned(31 downto 0);
+    signal writer_capture_error : std_logic;
 
     signal reader_req, reader_ready, reader_done, reader_error : std_logic;
     signal reader_addr : std_logic_vector(21 downto 0);
@@ -112,7 +113,7 @@ architecture rtl of gc0308_hyperram_hdmi_top is
     signal mem_cmd, mem_cmd_en : std_logic;
     signal mem_wr_data, mem_rd_data : std_logic_vector(31 downto 0);
     signal mem_rd_valid, arb_busy, arb_error : std_logic;
-    signal data_mask : std_logic_vector(3 downto 0) := (others => '0');
+    signal data_mask : std_logic_vector(3 downto 0);
 
     signal out_fifo_full, out_fifo_empty, out_fifo_rd_valid : std_logic;
     signal out_fifo_wr_level, out_fifo_rd_level : unsigned(9 downto 0);
@@ -153,11 +154,15 @@ begin
 
     u_pll_video : Gowin_PLLVR port map(clkout=>clk126, lock=>pll_locked, clkin=>hdmi_ref_clk);
     -- One PLL from 8 MHz generates 96 MHz for HyperRAM and CLKOUTD /4 = 24 MHz for GC0308/SCCB.
-    u_pll_hyperram : Gowin_PLLVR_HYPERRAM
+    u_pll_hyperram : entity work.Gowin_PLLVR_HYPERRAM(Behavioral)
         port map(clkout=>clk96, clkoutd=>clk24, lock=>hyperram_pll_locked, clkin=>clk8);
     u_div5 : Gowin_CLKDIV port map(clkout=>clk_pixel, hclkin=>clk126, resetn=>ip_rst_n);
 
     ip_rst_n <= rst_n and pll_locked;
+    -- Explicit ties/expressions avoid ambiguous association warnings in Gowin.
+    data_mask <= (others => '0');
+    input_fifo_wr_en <= packed_valid and not in_fifo_full;
+    writer_capture_error <= packed_error_usr or cam_error_usr or overflow_usr;
     hyperram_rst_n <= rst_n and hyperram_pll_locked;
 
     -- Synchronize reset release separately into the camera-control clock domain.
@@ -238,7 +243,7 @@ begin
         generic map(G_ADDR_BITS=>11)
         port map(
             wr_rst_n=>cam_pclk_rst_n, rd_rst_n=>usr_rst_n, wr_clk=>cam_pclk,
-            wr_en_i=>packed_valid and not in_fifo_full, wr_data_i=>packed_word,
+            wr_en_i=>input_fifo_wr_en, wr_data_i=>packed_word,
             wr_full_o=>in_fifo_full, wr_level_o=>in_fifo_wr_level,
             rd_clk=>usr_clk, rd_en_i=>in_fifo_rd_en, rd_data_o=>in_fifo_data,
             rd_valid_o=>in_fifo_rd_valid, rd_empty_o=>in_fifo_empty,
@@ -287,7 +292,7 @@ begin
             clk=>usr_clk, rst_n=>usr_rst_n, init_calib_i=>init_calib,
             start_i=>writer_start, base_addr_i=>writer_base,
             capture_done_i=>packed_done_usr,
-            capture_error_i=>packed_error_usr or cam_error_usr or overflow_usr,
+            capture_error_i=>writer_capture_error,
             fifo_empty_i=>in_fifo_empty, fifo_rd_en_o=>in_fifo_rd_en,
             fifo_data_i=>in_fifo_data, fifo_valid_i=>in_fifo_rd_valid,
             arb_wr_req_o=>writer_req, arb_wr_ready_i=>writer_ready,
