@@ -1,42 +1,34 @@
-// Tang Nano 4K — GC0308 + original HyperRAM + HDMI
-// Clock input and HDMI pin assignments:
-//   clk8       : 8 MHz reference for the original camera/HyperRAM design
-//   hdmi_ref_clk: 27 MHz reference for 720p60 HDMI clock generation
-//
-// HDMI differential pairs.
+// Tang Nano 4K — GC0308 + HyperRAM + HDMI.
+// clk8 moved to pin 10; pin 35 is reserved for HDMI TMDS data2+.
 IO_LOC "O_tmds_clk_p" 28,27;
-IO_PORT "O_tmds_clk_p" PULL_MODE=NONE;
+IO_PORT "O_tmds_clk_p" PULL_MODE=NONE DRIVE=8;
 IO_LOC "O_tmds_data_p[0]" 30,29;
-IO_PORT "O_tmds_data_p[0]" PULL_MODE=NONE;
+IO_PORT "O_tmds_data_p[0]" PULL_MODE=NONE DRIVE=8;
 IO_LOC "O_tmds_data_p[1]" 32,31;
-IO_PORT "O_tmds_data_p[1]" PULL_MODE=NONE;
+IO_PORT "O_tmds_data_p[1]" PULL_MODE=NONE DRIVE=8;
 IO_LOC "O_tmds_data_p[2]" 35,34;
-IO_PORT "O_tmds_data_p[2]" PULL_MODE=NONE;
+IO_PORT "O_tmds_data_p[2]" PULL_MODE=NONE DRIVE=8;
 
-// Original 8 MHz camera/HyperRAM reference clock moved from pin 35 to pin 10.
 IO_LOC "clk8" 10;
 IO_PORT "clk8" IO_TYPE=LVCMOS33 PULL_MODE=NONE;
-
-// HDMI-only 27 MHz reference clock.
 IO_LOC "hdmi_ref_clk" 45;
 IO_PORT "hdmi_ref_clk" IO_TYPE=LVCMOS33 PULL_MODE=UP;
 
-// Camera master clock remains the 24 MHz PLL output.
+IO_LOC "key2_n_i" 15;
+IO_PORT "key2_n_i" IO_TYPE=LVCMOS18 PULL_MODE=NONE;
+
 IO_LOC "cam_clk" 33;
 IO_PORT "cam_clk" IO_TYPE=LVCMOS33 PULL_MODE=NONE DRIVE=8;
-
 IO_LOC "cam_scl" 44;
 IO_PORT "cam_scl" IO_TYPE=LVCMOS33 PULL_MODE=NONE DRIVE=8;
 IO_LOC "cam_sda" 46;
 IO_PORT "cam_sda" IO_TYPE=LVCMOS33 PULL_MODE=NONE DRIVE=8;
-
 IO_LOC "cam_vsync" 43;
 IO_PORT "cam_vsync" IO_TYPE=LVCMOS33 PULL_MODE=NONE;
 IO_LOC "cam_hsync" 42;
 IO_PORT "cam_hsync" IO_TYPE=LVCMOS33 PULL_MODE=NONE;
 IO_LOC "cam_pclk" 41;
 IO_PORT "cam_pclk" IO_TYPE=LVCMOS33 PULL_MODE=NONE;
-
 IO_LOC "cam_pix_data[0]" 22;
 IO_PORT "cam_pix_data[0]" IO_TYPE=LVCMOS18 PULL_MODE=NONE;
 IO_LOC "cam_pix_data[1]" 21;
@@ -53,9 +45,3 @@ IO_LOC "cam_pix_data[6]" 16;
 IO_PORT "cam_pix_data[6]" IO_TYPE=LVCMOS18 PULL_MODE=NONE;
 IO_LOC "cam_pix_data[7]" 23;
 IO_PORT "cam_pix_data[7]" IO_TYPE=LVCMOS18 PULL_MODE=NONE;
-
-// Existing board controls. LED output is intentionally absent.
-IO_LOC "trigger_n_i" 14;
-IO_PORT "trigger_n_i" IO_TYPE=LVCMOS18 PULL_MODE=NONE;
-IO_LOC "key2_n_i" 15;
-IO_PORT "key2_n_i" IO_TYPE=LVCMOS18 PULL_MODE=NONE;

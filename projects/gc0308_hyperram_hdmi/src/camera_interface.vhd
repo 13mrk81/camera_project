@@ -29,6 +29,7 @@ entity camera_interface is
         clkcam        : out std_logic;
         rst_n         : in  std_logic;
         rst_trigger   : in  std_logic;
+        capture_enable_i : in std_logic;
         cam_sda       : inout std_logic;
         cam_scl       : inout std_logic;
 
@@ -38,9 +39,10 @@ entity camera_interface is
         cam_hsync     : in  std_logic;
         cam_pix_data  : in  std_logic_vector(7 downto 0);
 
-        -- One-shot frame byte stream, all signals in cam_pclk domain.
+        -- Continuous frame byte stream and per-frame events, all in cam_pclk domain.
         frame_byte_o       : out std_logic_vector(7 downto 0);
         frame_byte_valid_o : out std_logic;
+        frame_start_o      : out std_logic;
         frame_done_o       : out std_logic;
         frame_error_o      : out std_logic;
 
@@ -237,6 +239,11 @@ architecture rtl of camera_interface is
     signal cfg_done_sync_pclk : std_logic := '0';
     signal cfg_pass_meta_pclk : std_logic := '0';
     signal cfg_pass_sync_pclk : std_logic := '0';
+    signal capture_en_meta_pclk : std_logic := '0';
+    signal capture_en_sync_pclk : std_logic := '0';
+    attribute async_reg : string;
+    attribute async_reg of capture_en_meta_pclk : signal is "true";
+    attribute async_reg of capture_en_sync_pclk : signal is "true";
 
     -- Sampled DVP byte and one-clock byte-valid pulse.
     signal pix_data_reg          : std_logic_vector(7 downto 0) := (others => '0');
@@ -325,6 +332,7 @@ begin
 
     frame_byte_o       <= pix_data_reg;
     frame_byte_valid_o <= pixel_byte_valid_sig;
+    frame_start_o      <= frame_start_pulse_sig;
     frame_done_o       <= frame_done_sig;
     frame_error_o      <= capture_error_sig;
     config_done_o      <= config_done_sig;
@@ -633,6 +641,8 @@ begin
                 cfg_done_sync_pclk <= '0';
                 cfg_pass_meta_pclk <= '0';
                 cfg_pass_sync_pclk <= '0';
+                capture_en_meta_pclk <= '0';
+                capture_en_sync_pclk <= '0';
 
                 capture_state <= CAP_WAIT_CONFIG;
                 pix_data_reg <= (others => '0');
@@ -658,6 +668,8 @@ begin
                 cfg_done_sync_pclk <= cfg_done_meta_pclk;
                 cfg_pass_meta_pclk <= config_pass_sig;
                 cfg_pass_sync_pclk <= cfg_pass_meta_pclk;
+                capture_en_meta_pclk <= capture_enable_i;
+                capture_en_sync_pclk <= capture_en_meta_pclk;
 
                 -- Event outputs are one cam_pclk wide.
                 pixel_byte_valid_sig <= '0';
@@ -697,14 +709,20 @@ begin
                         vsync_prev <= cam_vsync;
 
                         if (cam_vsync = '1') and (vsync_prev = '0') then
-                            line_count_i <= 0;
-                            line_byte_count_i <= 0;
-                            line_count_sig <= (others => '0');
-                            line_byte_count_sig <= (others => '0');
-                            capture_active_sig <= '1';
-                            frame_start_pulse_sig <= '1';
-                            frame_count_sig <= frame_count_sig + 1;
-                            capture_state <= CAP_CAPTURE;
+                            if capture_en_sync_pclk = '1' then
+                                line_count_i <= 0;
+                                line_byte_count_i <= 0;
+                                line_count_sig <= (others => '0');
+                                line_byte_count_sig <= (others => '0');
+                                capture_active_sig <= '1';
+                                frame_start_pulse_sig <= '1';
+                                frame_count_sig <= frame_count_sig + 1;
+                                capture_state <= CAP_CAPTURE;
+                            else
+                                -- Skip this sensor frame while no HyperRAM slot
+                                -- is available; resume at the next VSYNC edge.
+                                capture_state <= CAP_WAIT_VSYNC_INACTIVE;
+                            end if;
                         end if;
 
                     when CAP_CAPTURE =>
@@ -785,7 +803,7 @@ begin
                     when CAP_DONE =>
                         capture_active_sig <= '0';
                         pixel_byte_valid_sig <= '0';
-                        -- One frame only. No retrigger from this instance.
+                        capture_state <= CAP_WAIT_VSYNC_INACTIVE;
 
                     when CAP_ERROR =>
                         capture_active_sig <= '0';

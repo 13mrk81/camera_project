@@ -1,11 +1,14 @@
-# Original camera/HyperRAM reference clock.
-create_clock -name clk8_ref -period 125.000 -waveform {0 62.500} [get_ports {clk8}]
+# Primary board reference clocks.
+create_clock -name clk8_ref -period 125.000 [get_ports {clk8}]
+create_clock -name hdmi_ref_clk -period 37.037 [get_ports {hdmi_ref_clk}]
 
-# HDMI board reference clock. Exact generated PLL clocks are to be added
-# after selecting/regenerating the HDMI PLL configuration in Gowin.
-create_clock -name hdmi_ref_clk -period 37.037 -waveform {0 18.518} [get_ports {hdmi_ref_clk}]
-
-# Original PLL-derived camera clock: 8 MHz -> 24 MHz.
-# Original HyperRAM PLL chain: 24 MHz -> 96 MHz.
-# Generated net clock constraints and CDC exceptions must be added only after
-# the new top-level and Gowin IP hierarchy are fixed and verified.
+# Generated clocks are created by Gowin PLLVR and CLKDIV IP:
+#   clk24      = 8 MHz -> 24 MHz (camera/configuration)
+#   clk125875  = 27 MHz -> 125.875 MHz (HDMI 5x and regenerated HyperRAM PHY)
+#   clk_pixel  = clk125875 / 5 = 25.175 MHz
+#   usr_clk    = HyperRAM IP clk_out (nominally clk125875 / 2)
+#
+# Add/verify generated-clock constraints against the post-synthesis hierarchy
+# and timing report. cam_pclk is an asynchronous camera input and must be
+# constrained to the actual GC0308 output rate from the final register profile.
+# Do not declare asynchronous clock groups until CDC paths are reviewed.

@@ -1,47 +1,41 @@
 # GC0308 + Original HyperRAM + HDMI
 
-## Integration baseline
+This project integrates the existing GC0308 RGB565 capture path with HyperRAM frame storage and Sipeed SVO/TMDS output. It does **not** use the Sipeed camera/OV2640/VDMA architecture.
 
-This HDMI implementation is based on the existing `gowin_cameradrive` project in the `main` branch, **not** on Sipeed's camera/OV2640 + Video Frame Buffer integration.
+## Data path
 
-Intended data path:
+`GC0308 -> camera_interface -> rgb565_live_frame_packer -> input async FIFO -> hyperram_frame_writer -> hyperram_burst_arbiter -> HyperRAM -> hyperram_burst_arbiter -> hyperram_frame_reader -> output async FIFO -> rgb565_fifo_stream -> SVO -> TMDS`.
 
-`GC0308 DVP (RGB565) -> original camera capture/packer -> input FIFO #1 -> HyperRAM writer -> HyperRAM frame storage -> shared HyperRAM scheduler/read path -> output FIFO #2 -> RGB565-to-RGB888 stream adapter -> SVO encoder -> TMDS`.
+Exactly two streaming FIFOs are used:
+1. Camera to HyperRAM writer.
+2. HyperRAM reader to HDMI pixel stream.
 
-Sipeed's `hdmi_720p` is used only for SVO video encoding and TMDS output reference.
+Four complete frames are stored in HyperRAM to decouple 30 fps capture, memory write completion and 60 Hz HDMI replay. This is not an additional on-chip streaming FIFO.
 
-## Buffering contract
+## Memory map
 
-- **Input FIFO #1:** camera/RGB565 packer to HyperRAM writer.
-- **Output FIFO #2:** HyperRAM reader to HDMI pixel stream.
-- Two full-frame slots in HyperRAM preserve the displayed frame while the next camera frame is written.
+BL32, 8 x 32-bit words per burst, +16 user-address units per burst. One frame is 153,600 32-bit words = 19,200 bursts = 307,200 user-address units = 614,400 bytes.
 
-## Verified HyperRAM frame map
+| Slot | Base address (user units) |
+|---|---:|
+| 0 | 0 |
+| 1 | 307,200 |
+| 2 | 614,400 |
+| 3 | 921,600 |
 
-The generated IP is configured for a 22-bit user address, BL32, x8 W956x8MKY and 32-bit user data. Gowin IPUG944-2.1E section 4.4.2 defines one address unit as a 16-bit word (2 bytes for one chip) and BL32 address progression as 16 units.
+End-exclusive address: 1,228,800 units. Total storage: 2,457,600 bytes, within nominal 8 MB W956x8MKY capacity.
 
-| Region | Base (user-address units) | End-exclusive |
-|---|---:|---:|
-| Frame slot A | 0 | 307,200 |
-| Frame slot B | 307,200 | 614,400 |
+## Clocks
 
-Each frame is 153,600 32-bit words = 19,200 bursts = 307,200 user-address units = 614,400 bytes. The two slots occupy 1,228,800 bytes within the nominal 8 MB device capacity. These base values are not byte offsets.
+- PLL #1: 8 MHz -> 24 MHz camera/SCCB.
+- PLL #2: 27 MHz -> 125.875 MHz HDMI 5x / HyperRAM PHY.
+- CLKDIV /5: 25.175 MHz pixel clock.
+- HyperRAM IP .ipc uses 126 MHz as the nearest integer configuration value.
 
-## Shared HyperRAM scheduler
+**Regenerate the HyperRAM IP before compiling.** The checked-in generated RTL is still the original 96 MHz configuration and must not be used with the 125.875 MHz clock. See `IP_REGENERATION_REQUIRED.md`.
 
-`hyperram_burst_arbiter.vhd` has been added as a staged single-owner scheduler. It serializes complete read/write bursts, forwards read response beats, applies a 21-cycle command cooldown and provides 2:1 read preference when both sides are pending. It is not yet connected to the writer, frame reader or generated IP.
+## Build
 
-## Clock and pin decisions
+Open `gc0308_hyperram_hdmi.gprj` in Gowin IDE V1.9.11.03. Regenerate HyperRAM IP as described above, ensure the regenerated VHDL output is in the project, then compile and inspect P&R/timing reports.
 
-- `clk8`: 8 MHz board input, moved to pin 10.
-- `cam_clk`: original 24 MHz camera clock.
-- Existing HyperRAM IP: 96 MHz memory clock.
-- `hdmi_ref_clk`: 27 MHz input on pin 45.
-- HDMI TMDS pairs: 28/27, 30/29, 32/31, 35/34.
-- Two PLLs are available; HDMI clock allocation and any HyperRAM IP regeneration remain unresolved.
-
-## Current status
-
-No integrated UART-free top-level or Gowin project manifest exists yet. The arbiter is staged but not integrated. Writer/reader handshake refactoring, frame ownership, final clocking, constraints and board validation remain.
-
-No testbench will be added per user instruction. No simulation, Gowin compile, synthesis, P&R, timing closure or board validation is claimed.
+No testbench is included by design; board testing is the agreed validation route. The RTL has not yet been compiled or validated in Gowin.
