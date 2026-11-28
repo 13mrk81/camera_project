@@ -1,49 +1,50 @@
 # GC0308 + HyperRAM + HDMI
 
-Status: integration audit and interface reconciliation. **No integrated RTL build is claimed yet.**
+Status: initial RTL integration and project skeleton committed. No simulation, Gowin compile, synthesis, P&R or hardware success is claimed.
 
 ## Goal
 
-Capture one 640x480 RGB565 frame from GC0308, store it in the Tang Nano 4K's W956x8MKY HyperRAM, and display it through the board's HDMI/DVI-TMDS output.
+Continuously capture 640x480 RGB565 frames from GC0308, store/manage frames in the Tang Nano 4K W956x8MKY HyperRAM, and display the camera stream through the board's 720p60 HDMI/DVI-TMDS output.
 
-## Reference baselines
+## Selected integration boundary
 
-- GC0308 capture and existing HyperRAM path: `gowin_cameradrive/` on `main`.
-- Sipeed video/frame-buffer/HDMI path: `references/sipeed_tangnano4k/camera_hdmi/` on `main`; the project-local copy is preserved under this directory's `camera_hdmi_reference/`.
-- The reference snapshots are evidence sources, not an instruction to connect incompatible IP blocks directly.
+- GC0308 SCCB configuration and continuous DVP capture are derived from the existing gowin_cameradrive implementation.
+- A new 8-bit-to-16-bit adapter pairs RGB565 bytes, carries VSYNC/EOL markers through a small dual-clock FIFO, and supplies continuous DE to the Gowin Video Frame Buffer.
+- Sipeed's Video Frame Buffer is kept paired with its 159 MHz / burst-128 HyperRAM controller.
+- Sipeed's 720p60 timing and TMDS output path are retained, while OV2640-specific camera logic and UART output are not used.
+- The old GC custom 96 MHz / burst-32 controller remains an untouched reference, not part of the live HDMI top.
 
-## Current findings
+See the detailed integration review, current resume state, and the latest numbered entry in WORK_LOG.
 
-1. GC0308 is configured for RGB565 (register page 0, `0x24 = 0xA6`) and exposes an 8-bit DVP bus.
-2. The GC0308 packer groups four sequential bytes into a 32-bit word; its documented byte order is two RGB565 pixels per word.
-3. Sipeed's frame-buffer input is 16-bit pixel data with pixel clock, frame sync and data-enable. Its protected frame-buffer IP is configured for 16-bit video, 32-bit memory data, 22-bit address, three frame buffers, and burst length 128.
-4. Sipeed's HyperRAM IP is configured for 159 MHz and burst mode 128. The existing GC0308 project's HyperRAM IP is configured for 96 MHz and burst mode 32. These are different configurations and must not be treated as interchangeable.
-5. Sipeed's original camera input is 10-bit and its OV2640 setup must not be used for GC0308. The reference source includes a RAW10-to-RGB565-like expression; it is not a valid GC0308 byte-pair adapter.
-6. The existing pin maps conflict: Sipeed TMDS data lanes occupy package pins 32 and 35, which the GC0308 project used for UART TX and the 8 MHz reference clock. The Sipeed top instead takes a 27 MHz board clock on pin 45.
-7. The protected Frame Buffer implementation prevents source-level inspection of its internal CDC, scheduling and overflow behavior.
+## Project layout
 
-See [the detailed review](docs/REVIEW_AND_INTEGRATION_PLAN.md) and [the chronological work log](WORK_LOG/CURRENT_STATE.md and the latest numbered entry in WORK_LOG/).
+- camera_hdmi_reference/: complete immutable Sipeed source snapshot.
+- src/: integrated top, GC0308 camera wrapper/interface, SCCB engine and pixel adapter.
+- ip/: project-local TMDS PLL wrapper/config.
+- project/: Gowin project file.
+- constraints/: board pin and timing constraints.
+- sim/: adapter testbench, CLKDIV simulation model and run script.
+- docs/: source audit, interfaces, architecture choice and verification plan.
+- WORK_LOG/: chronological log and recovery state.
 
-## Non-negotiable integration rules
+## Important constraints
 
-- Do not modify the upstream reference snapshots.
-- Keep GC0308 SCCB configuration and RGB565 capture semantics sensor-specific.
-- Compare complete controller/frame-buffer interfaces before selecting a memory path.
-- Treat every clock-domain crossing and reset release as an explicit verification item.
-- Preserve source provenance and record every consequential decision in `WORK_LOG/`.
-- Never label a synthesis, P&R or board test as passed unless the actual tool run or hardware observation is recorded.
+- Do not edit the reference snapshot or upstream baselines.
+- The GC0308 camera XCLK target is 23.203125 MHz from the project-local TMDS PLL divider 16; verify with Gowin and on hardware.
+- VFB input DE must be continuous per line; do not bypass the pixel FIFO adapter.
+- The new PNR report must confirm the HyperRAM pins match the known-good baseline mapping.
+- Treat the protected frame-buffer IP as a black box; validate its documented interface and observed behavior.
 
-## Current status
+## Status checklist
 
-- [x] Initial source inventory and baseline audit.
-- [x] Re-review of GC0308 capture, packing, HyperRAM configuration and Sipeed video top.
-- [x] Record clock, data-width, memory-IP and pin conflicts.
-- [x] Establish persistent work-log and recovery state.
-- [x] Preserve the complete Sipeed camera-HDMI reference project under `camera_hdmi_reference/`.
-- [x] Derive first-order frame size and payload bandwidth; identify the Sipeed XCLK mismatch.
-- [ ] Select and document the memory/frame-buffer integration boundary.
-- [ ] Implement GC0308 byte-to-pixel adapter and selected integration top.
-- [ ] Add simulation testbench and reference-model checks.
-- [ ] Create/validate Gowin project and constraints.
-- [ ] Run synthesis and place-and-route.
-- [ ] Validate on Tang Nano 4K hardware.
+- [x] Source inventory and baseline audit.
+- [x] Complete Sipeed reference snapshot.
+- [x] HyperRAM interface/bandwidth review.
+- [x] Select memory/frame-buffer integration boundary.
+- [x] Initial GC0308 continuous-capture and byte-to-pixel RTL.
+- [x] Integrated video top and initial Gowin project/constraints.
+- [x] Adapter testbench and run script written.
+- [ ] Run adapter simulation.
+- [ ] Gowin IP regeneration and project compile.
+- [ ] Synthesis, P&R, timing and CDC closure.
+- [ ] Board validation and measured image/frame integrity.

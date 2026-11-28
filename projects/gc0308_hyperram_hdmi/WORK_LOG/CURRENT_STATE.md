@@ -1,57 +1,62 @@
 # Current State — Resume Here
 
-Last updated: 2026-11-28  
-Branch: `feature/gc0308-hyperram-hdmi`  
-Last work-log entry: `0003-video-frame-buffer-contract-and-bandwidth.md`
+Last updated: 2026-11-28
+Branch: feature/gc0308-hyperram-hdmi
+Last work-log entry: 0004-initial-integration-rtl.md
 
 ## Goal
 
-Integrate the known GC0308 RGB565 camera path with HyperRAM storage and the Tang Nano 4K HDMI/DVI output, preserving upstream references and recording every decision.
+Continuous GC0308 RGB565 camera capture -> HyperRAM frame buffer -> Tang Nano 4K HDMI/DVI-TMDS output, with persistent engineering logs and recovery state.
 
-## Current verified state
+## Architecture decision
 
-- A complete project-local copy of the Sipeed `camera_hdmi` reference exists under `camera_hdmi_reference/`, including its `.gprj`, README, source tree, IP configs and process-config metadata; it is kept read-only.
-- The source review is documented in `docs/REVIEW_AND_INTEGRATION_PLAN.md`.
-- GC0308 capture source uses an 8-bit DVP bus, RGB565 configuration (`0x24 = 0xA6`), 640x480 geometry and a four-byte-to-32-bit storage packer.
-- Sipeed frame-buffer input/output is 16-bit pixel-oriented; its wrapper is protected and its internals are not reviewable as ordinary RTL.
-- Sipeed HyperRAM IP config: W956x8MKY, 8-bit DQ, 22-bit address, 159 MHz, burst 128.
-- GC0308 HyperRAM IP config: W956x8MKY, 8-bit DQ, 22-bit address, 96 MHz, burst 32.
-- Pin conflicts: Sipeed TMDS data lane 1 on pin 32 conflicts with old UART TX; TMDS data lane 2 on pin 35 conflicts with old 8 MHz clock. Sipeed board clock is pin 45. Sipeed's HDMI PLL is configured for 371.25 MHz serializer, 74.25 MHz pixel clock and 12.5 MHz camera XCLK; the existing GC0308 project expects a 24 MHz camera XCLK.
-- The Sipeed sensor block is OV2640/10-bit-specific and cannot be carried into GC0308 integration.
-- No integrated RTL, simulation, Gowin compile, synthesis, P&R or hardware test has been completed by this work session.
+The integrated live-video path uses:
+- GC0308 configuration and continuous DVP capture derived from the existing gowin_cameradrive source;
+- a project-local byte-to-RGB565 adapter with an 8-entry dual-clock FIFO, VSYNC control markers and end-of-line markers;
+- Sipeed's protected Video Frame Buffer and its matching 159 MHz / burst-128 HyperRAM controller;
+- Sipeed's 720p60 timing and TMDS output chain.
 
-- First-order 640x480 RGB565 payload: 614,400 bytes/frame; 36.864 MB/s at 60 fps. A 60 Hz display plus 60 fps capture implies at least 73.728 MB/s aggregate payload before protocol overhead and margin.
+The existing GC custom 96 MHz / burst-32 HyperRAM writer/readout is preserved as a reference but is not instantiated in the live HDMI top. Its current line reader/serializer is UART-oriented and line-acknowledged; adapting it for live 74.25 MHz output would require a separate read scheduler and arbitration design.
 
-- Gowin IPUG769 states the Video Frame Buffer input DE must be continuous within a line and VSYNC is negative polarity. A simple byte-pair valid pulse every second `cam_pclk` is not a valid direct VFB input at the full byte clock; a correctly phased half-rate pixel clock or equivalent continuous line stream is required.
-- Gowin IPUG944 gives nominal efficiencies: 74% for burst128, 42% for burst32. First-order effective bandwidth estimates: Sipeed 159MHz/burst128 ≈235.32 MB/s; GC 96MHz/burst32 ≈80.64 MB/s. At 30fps capture + 60Hz display of 640x480 RGB565, payload demand ≈55.296 MB/s.
+## Current repository state
 
-## Current phase
+- Complete immutable Sipeed camera_hdmi_reference/ snapshot preserved.
+- src/gc0308_camera_interface.vhd: copied camera interface with optional continuous capture; default generic remains one-shot.
+- src/i2c_master_nack.vhd: copied SCCB/I2C engine.
+- src/gc0308_camera_stream.vhd: fixed-generic VHDL wrapper; camera XCLK generic is 23,203,125 Hz.
+- src/gc0308_rgb565_to_vfb.v: 8-bit byte pairer, /2 Gowin pixel clock, 8-entry dual-clock FIFO, VSYNC control markers, EOL markers and sticky error flags.
+- src/video_top.v: GC0308 + Sipeed VFB/HyperRAM + 720p60 TMDS top; OV2640 and UART paths are not used.
+- ip/GC0308_TMDS_PLLVR.v/.ipc: project-local PLL divider 16, intended camera XCLK 23.203125 MHz.
+- project/gc0308_hyperram_hdmi.gprj: project file for GW1NSR-LV4CQN48PC6/I5.
+- constraints/gc0308_hyperram_hdmi.cst/.sdc: initial pin and clock constraints.
+- sim/tb_gc0308_rgb565_to_vfb.v: two-line adapter testbench and run script.
 
-**Phase: interface reconciliation / architecture decision preparation.** No memory-controller option is selected yet.
+## Verified facts and design assumptions
 
-## Open questions
+- GC0308 SCCB address 0x21; RGB565 register 0x24=0xA6; geometry 640x480; 1280 bytes/line.
+- Camera-interface capture output is registered in cam_pclk domain; adapter consumes bytes on the falling edge.
+- VFB requires negative-polarity VSYNC and continuous DE within a line. The adapter puts VSYNC transitions and EOL markers through the same FIFO as pixel data.
+- Sipeed HyperRAM: W956x8MKY, x8 DQ, 159 MHz, burst128, user clock79.5 MHz.
+- Gowin published efficiency estimates: burst128 ~74%, burst32 ~42%. Estimated effective throughput: Sipeed ~235.32 MB/s; GC custom path ~80.64 MB/s.
+- 640x480 RGB565 at30fps input +60Hz output requires about55.296 MB/s aggregate payload before overhead.
+- The original Sipeed TMDS PLL wrapper uses divider30 for CLKOUTD: 371.25/30=12.375 MHz, despite the .ipc target of12.5 MHz. The new wrapper uses divider16: 371.25/16=23.203125 MHz.
+- The new camera XCLK is close to, but not exactly, the GC0308's 24 MHz reference operating point. The sensor's actual PCLK, frame rate and image output must be checked on hardware.
+- Existing GC project PNR report's expected HyperRAM pins: CK P1-13, CK_N P1-14, CS_N P1-15, RESET_N P1-22, DQ[0..7] P1-19/18/17/16/10/9/8/7, RWDS P1-6. New PNR report must match.
+- No simulation, Gowin compile, synthesis, P&R or board test has been run in this environment.
 
-1. The current working assumption is continuous camera-to-HDMI display with a 60 Hz output raster; confirm by project behavior when the stream path is implemented.
-2. Compare the Sipeed frame-buffer + paired 159 MHz/burst-128 controller against the existing GC0308 custom 96 MHz/burst-32 controller/readout using the documented efficiency and line-service timing. Sipeed has much greater nominal bandwidth margin; GC has the advantage of existing project validation.
-3. Confirm physical RGB565 byte order at GC0308 output using datasheet and known-color capture.
-4. Confirm exact reset and valid timing between GC capture output and a future 16-bit pixel adapter.
-5. Establish the correct camera pixel clock divider/phase, camera XCLK, PLL outputs, constraints and TMDS electrical settings for the chosen pinout.
+## Next actions (ordered)
 
-## Next actions (in order)
+1. Run sim/run_pixel_adapter_tb.sh with Icarus Verilog; fix any functional/syntax issues.
+2. Open project/gc0308_hyperram_hdmi.gprj in Gowin 1.9.11.03. Resolve mixed-language/elaboration issues.
+3. Regenerate/validate GC0308_TMDS_PLLVR in Gowin IP generator for the exact device/package; verify 371.25 MHz serial and 23.203125 MHz camera output.
+4. Run Gowin compile, synthesis and P&R. Inspect all warnings, timing and CDC reports.
+5. Confirm HyperRAM auto-placed pins match the baseline PNR mapping and all I/O bank voltages/standards.
+6. On board, verify SCCB config pass, VSYNC/HSYNC polarity, 1280 bytes/line, RGB565 byte order, FIFO error flags and stable HDMI output.
+7. Measure actual frame rate and memory/frame-buffer behavior; append evidence.
 
-1. Read both HyperRAM IP wrapper port lists and all relevant .ipc/.mod/PLL settings.
-2. Build an explicit interface comparison table: command semantics, accepted write beats, read-valid latency, address units, burst length, user clock, reset/calibration.
-3. Refine the first-order bandwidth estimate using the exact 640x480 read-window timing from `syn_gen.v`, FIFO depth and controller service latency.
-4. Decide between the two memory subsystem alternatives based on those findings and the capture/display requirement.
-5. Only then implement the sensor byte-to-pixel adapter and selected top-level integration.
-6. Add simulation tests for byte pairing, line/frame markers, memory transaction sequencing and display timing.
-7. Run Gowin compile/synthesis/P&R using a real project file; record tool version and full result.
-8. Perform board validation and append measured evidence.
+## Recovery rules
 
-## Rules
-
-- Preserve all upstream/reference source snapshots.
-- Do not copy OV2640 sensor configuration into GC0308 design.
-- Do not connect memory IP blocks solely because port widths match.
-- Do not mark any verification gate passed without its evidence.
-- Update this file and add a chronological work-log entry at every meaningful checkpoint.
+- Start from this file, then read the latest numbered work-log entry.
+- Preserve all upstream/reference snapshots.
+- Never claim simulation, compile, P&R or board success without actual logs/observations.
+- Append a new numbered work-log entry after each meaningful work session and update this file in the same commit.

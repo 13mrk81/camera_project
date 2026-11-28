@@ -37,7 +37,7 @@ The original Sipeed `video_top.v` has:
 - 32-bit memory data, 22-bit address, command/command-enable and 4-bit data mask;
 - 16-bit frame-buffer output pixels;
 - 720p output timing: 1650 total horizontal clocks, 750 total vertical lines, 1280 x 720 active output, and 640 x 480 read window;
-- TMDS serial PLL configured for 371.25 MHz and a derived 74.25 MHz pixel clock; the same PLL's divided output is configured for 12.5 MHz and is wired to camera XCLK in the reference top. The source comment calling this 24 MHz does not match the checked PLL configuration.
+- TMDS serial PLL configured for 371.25 MHz and a derived 74.25 MHz pixel clock; the same PLL's divided output is targeted at 12.5 MHz in the .ipc, but the generated wrapper selects divider 30, giving 371.25/30 = 12.375 MHz at camera XCLK. The source comment calling this 24 MHz does not match the actual divider.
 
 The original camera path is OV2640-specific. It instantiates `OV2640_Controller` and derives a 16-bit value from a 10-bit bus. Neither the OV2640 register table nor the 10-bit RAW camera expression is suitable for GC0308. The GC0308 datasheet states up to 30 fps at VGA with a 24 MHz input clock; this is the expected maximum input frame rate for the first-order bandwidth model.
 
@@ -76,7 +76,7 @@ The GC0308 project also has a custom writer/reader path and an asynchronous capt
 | TMDS data[1] | UART pin 32 | positive pin 32 | Yes |
 | TMDS data[2] | clock pin 35 | positive pin 35 | Yes |
 
-The Sipeed top's input clock pin 45 is the board 27 MHz clock, not the GC0308 project's 8 MHz clock on pin 35. Its camera XCLK is 12.5 MHz according to the checked PLL configuration, while the existing GC0308 project derives 24 MHz from 8 MHz. The final design must use one coherent clock tree and regenerate/verify PLL configurations; the 12.5 MHz Sipeed XCLK must not be reused as if it met the existing GC0308 clock requirement. Do not merely merge the two constraint files. TMDS drive-strength constraints in the Sipeed snapshot are also known to produce Gowin diagnostics in the existing environment; re-evaluate them against the exact device/package/tool version.
+The Sipeed top's input clock pin 45 is the board 27 MHz clock, not the GC0308 project's 8 MHz clock on pin 35. Its camera XCLK is 12.375 MHz from the generated divider (despite a 12.5 MHz target in the .ipc), while the existing GC0308 project derives 24 MHz from 8 MHz. The integrated project uses a project-local PLL wrapper with divider 16, targeting 23.203125 MHz (371.25/16), close to the GC0308's 24 MHz VGA operating point. This setting still requires IP regeneration/validation in Gowin. Do not merely merge the two constraint files. TMDS drive-strength constraints in the Sipeed snapshot are also known to produce Gowin diagnostics in the existing environment; re-evaluate them against the exact device/package/tool version.
 
 Clock domains that must be explicitly handled and constrained:
 1. board reference clock / PLL outputs;
@@ -89,17 +89,20 @@ A CDC inventory and reset-release review are mandatory. The Sipeed frame-buffer 
 
 ## 6. Data-width boundary
 
-The Sipeed frame-buffer ingress is 16-bit pixel data, one active pixel per asserted `I_vin0_de` clock. GC0308 exposes an 8-bit byte stream. Therefore an adapter must pair the two sequential RGB565 bytes into one 16-bit pixel and generate one pixel-valid/de pulse per pair. This adapter is conceptually distinct from the existing four-byte-to-32-bit storage packer.
+The Sipeed frame-buffer ingress is 16-bit pixel data, one active pixel per asserted I_vin0_de clock. GC0308 exposes an 8-bit byte stream. The existing four-byte-to-32-bit storage packer is not used in this video path.
 
-Before implementing the adapter, verify:
-- which camera byte is the high byte and which is the low byte;
-- whether the camera capture FSM's `pixel_byte_valid_sig` and data register are cycle-aligned at the module boundary;
-- whether active-line and frame markers align with the first/last byte;
-- how odd/short lines and reset during a partial pixel are handled.
+The project-local adapter in src/gc0308_rgb565_to_vfb.v:
+- consumes the registered byte data/valid pair on the falling edge of cam_pclk;
+- pairs bytes as {first_byte, second_byte}, matching the order assumed by the existing RGB565 packer;
+- generates a free-running cam_pclk/2 pixel clock using Gowin CLKDIV;
+- writes 16-bit pixels to an 8-entry dual-clock FIFO with Gray-coded pointers;
+- inserts VSYNC transition control markers and end-of-line markers into the same FIFO as pixel data;
+- generates continuous DE from the buffered pixel stream, exactly one pixel per VFB input clock, and preserves VSYNC alignment despite FIFO latency;
+- reports odd-byte, FIFO-overflow and FIFO-underflow conditions.
 
-The 32-bit word output from the existing packer must not be wired directly to a 16-bit video input.
+The line markers are derived from camera_interface line_byte_count_o; the final byte count is 1280 for a 640-pixel RGB565 line. VSYNC transitions are serialized into the same FIFO so the negative-polarity sync signal is delayed with the pixels rather than being independently delayed by a guessed number of clocks.
 
-There is a second, less obvious timing constraint: GC0308 emits one 8-bit byte per DVP PCLK, so one RGB565 pixel spans two PCLK cycles. A naive pairer clocked by `cam_pclk` produces a valid pulse every other PCLK, which would create gaps in `I_vin0_de` if the frame buffer were clocked at `cam_pclk`; that violates the IPUG769 video-interface requirement. The frame-buffer input must instead receive one pixel on every cycle of a properly phased half-rate pixel clock (or an equivalent line-buffered stream with continuous DE). The divider phase, first-pixel alignment, final-pixel alignment and line/frame markers require simulation. The current `camera_interface` outputs both byte data and byte-valid as registered signals in the `cam_pclk` domain; a consumer on the same rising edge sees the previous registered sample, so the adapter's sampling edge/latency must be explicit.
+The adapter testbench drives two 640-pixel lines with different blanking lengths and checks byte order, contiguous DE, line boundaries, VSYNC markers and FIFO error flags. It has been written but not run. The actual GC0308 byte order, VSYNC polarity and 1280-byte line length still require datasheet/board confirmation.
 
 ## 7. First-order frame and bandwidth model
 
@@ -163,16 +166,47 @@ Costs/risks:
 - existing custom writer/read path is not equivalent to Sipeed's frame-buffer IP and needs throughput/latency validation;
 - existing camera writer has no explicit write acceptance/ready feedback.
 
-### Decision status
+### Selected integration architecture
 
-**No option has been selected in this review.** The choice materially affects memory arbitration, frame buffering, clocking and verification. It must be made from interface-level evidence and the required display behavior, not by superficial signal matching.
+Working architecture selected for continuous camera-to-HDMI operation:
 
-Recommended next evidence-gathering tasks:
-1. extract all public ports and exact clock/reset behavior of both HyperRAM IP wrappers;
-2. compare the GC custom reader/writer transaction assumptions against Sipeed's frame-buffer command interface;
-3. calculate active video read bandwidth for 640x480 input displayed in a 720p timing window, including blanking and refresh margins;
-4. establish whether simultaneous capture and display are required or a one-frame capture-then-display mode is acceptable;
-5. inspect board documentation for the pin-45 oscillator and all TMDS bank voltage/drive constraints.
+- Keep the GC0308 SCCB register table, RGB565 configuration/readback and DVP capture logic as the sensor source of truth.
+- Use the Sipeed Video Frame Buffer together with its matching 159 MHz / burst-128 HyperRAM controller. Do not connect the GC custom burst-32 writer to this frame buffer.
+- Use a project-local camera-interface copy with a new G_CONTINUOUS_CAPTURE generic. The default in the copied source remains one-shot; the integrated wrapper enables continuous capture and re-arms at the next frame after a damaged frame.
+- Convert the GC0308 8-bit byte stream to 16-bit RGB565 pixels with the line FIFO adapter described in Section 6.
+- Keep the Sipeed 720p60 timing/TMDS output chain, but remove its OV2640 controller, 10-bit camera path and test-pattern/key-selection logic.
+- Use the 27 MHz board reference on pin 45. TMDS uses pins 28/30/32/35, so the old UART TX on pin 32 and 8 MHz clock on pin 35 are intentionally not used in this HDMI build.
+
+Rationale: this project is a live video path, not a one-frame UART readout. The existing GC custom readout is line-acknowledged and UART-oriented; adapting it to 74.25 MHz HDMI would require replacing its read scheduling and arbitration. The Sipeed frame buffer already provides multi-frame pointer management, line buffering and memory arbitration, and its paired burst-128 controller has much larger nominal bandwidth margin. The GC controller remains an untouched reference/fallback, not part of this integrated top.
+
+#### Initial clock plan
+
+| Clock | Target | Source/use |
+|---|---:|---|
+| Board reference | 27 MHz | Tang Nano 4K pin 45 |
+| HyperRAM memory clock | 159 MHz | Sipeed GW_PLLVR |
+| HyperRAM user/DMA clock | 79.5 MHz | HyperRAM IP output |
+| TMDS serializer | 371.25 MHz | Sipeed TMDS PLL |
+| HDMI pixel | 74.25 MHz | TMDS serializer / 5 |
+| GC0308 XCLK | 23.203125 MHz | TMDS PLL output divider 16 |
+| GC0308 DVP PCLK | provisionally 23.203125 MHz | sensor output; verify on board |
+| VFB camera pixel clock | DVP PCLK / 2 | Gowin CLKDIV plus pixel FIFO |
+
+The project-local PLL wrapper selects DYN_SDIV_SEL=16, yielding 371.25/16 = 23.203125 MHz. The matching .ipc targets 23.2 MHz with 1% tolerance. This is an intentional configuration change from the Sipeed reference and must be regenerated/validated by Gowin IP Generator before treating the frequency as verified.
+
+#### Project files created
+
+- src/video_top.v: integrated top using GC0308, Sipeed frame buffer/HyperRAM and HDMI/TMDS.
+- src/gc0308_camera_interface.vhd: project-local camera interface copy with continuous-capture generic and I2C component generic/port cleanup.
+- src/gc0308_camera_stream.vhd: fixed-generic VHDL wrapper for the mixed-language top.
+- src/i2c_master_nack.vhd: project-local copy of the SCCB/I2C engine.
+- src/gc0308_rgb565_to_vfb.v: byte-to-pixel, VSYNC/EOL marker FIFO adapter.
+- ip/GC0308_TMDS_PLLVR.v and .ipc: project-local PLL wrapper/configuration.
+- project/gc0308_hyperram_hdmi.gprj: project for GW1NSR-LV4CQN48PC6/I5.
+- constraints/gc0308_hyperram_hdmi.cst and .sdc: initial pin/clock constraints.
+- sim/tb_gc0308_rgb565_to_vfb.v: adapter testbench; sim/run_pixel_adapter_tb.sh is the run script.
+
+The HyperRAM pins are not hard-coded in the new .cst; the Gowin IP auto-places them in the existing baseline. The previous GC project PNR report shows the expected mapping (CK P1-13, CK_N P1-14, CS_N P1-15, RESET_N P1-22, DQ[0..7] P1-19/18/17/16/10/9/8/7, RWDS P1-6). The new project's PNR report must be checked against this mapping before programming.
 
 ## 10. Known inherited diagnostics / defects to resolve
 
@@ -192,9 +226,9 @@ Also, the reviewed `video_top.v` references `sys_resetn` without an explicit dec
 | Gate | Required evidence | Status |
 |---|---|---|
 | Sensor byte order | GC0308 datasheet/config plus known-color capture | Open |
-| Byte-to-pixel adapter | unit TB for byte pairing, valid, frame/line boundaries | Not started |
-| Frame-buffer contract | wrapper port map, IP config and memory-IP compatibility review | Partially inspected |
-| Clock/reset | clock tree, generated clocks, CDC/reset matrix, SDC review | Open |
+| Byte-to-pixel adapter | unit TB for byte pairing, valid, frame/line boundaries, VSYNC marker alignment | RTL/TB written; not run |
+| Frame-buffer contract | wrapper port map, IP config and memory-IP compatibility review | Reviewed; integrated top written |
+| Clock/reset | clock tree, generated clocks, CDC/reset matrix, SDC review | Initial clock plan/SDC written; not tool-validated |
 | Memory bandwidth | measured/derived worst-case capture + display demand and arbitration margin | Open |
 | RTL compile | Gowin elaboration/compile log without unresolved errors | Not run |
 | Synthesis/P&R | Gowin reports, resource and timing closure | Not run |
