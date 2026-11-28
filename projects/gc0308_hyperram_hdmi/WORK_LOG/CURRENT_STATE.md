@@ -2,21 +2,21 @@
 
 Last updated: 2026-11-28
 Branch: feature/gc0308-hyperram-hdmi
-Last work-log entry: 0009-baseline-pivot-and-branch-cleanup.md
+Last work-log entry: 0013-continuous-hyperram-frame-reader.md
 
 ## Required baseline
 
-Use `main/gowin_cameradrive` for GC0308 configuration/capture, RGB565 packing, original HyperRAM writer and original HyperRAM memory IP. Do not use the previous integrated Sipeed camera project as a design baseline.
+Use `main/gowin_cameradrive` for GC0308 configuration/capture, RGB565 packing, original HyperRAM writer and original HyperRAM memory IP. Do not use Sipeed's OV2640 camera/VDMA/Video Frame Buffer integration as the design baseline.
 
-Use `references/sipeed_tangnano4k/hdmi_720p` only as reference for SVO video encoding/TMDS output and the 720p60 clock/timing implementation. The Sipeed camera controller, VDMA, Video Frame Buffer, HyperRAM controller and test pattern source are excluded from the HDMI implementation.
+Use Sipeed's `hdmi_720p` only as a reference for SVO encoding and TMDS serialization/output.
 
 ## Confirmed board clock/pin plan
 
 | Signal | Pin | Frequency / role |
 |---|---:|---|
 | `clk8` | 10 | 8 MHz original system reference |
-| `hdmi_ref_clk` | 45 | 27 MHz HDMI PLL reference |
-| `cam_clk` | 33 | 24 MHz camera XCLK from original 8->24 PLL |
+| `hdmi_ref_clk` | 45 | 27 MHz HDMI reference |
+| `cam_clk` | 33 | 24 MHz camera XCLK |
 | HDMI TMDS clock | 28/27 | differential pair |
 | HDMI data 0 | 30/29 | differential pair |
 | HDMI data 1 | 32/31 | differential pair |
@@ -24,32 +24,40 @@ Use `references/sipeed_tangnano4k/hdmi_720p` only as reference for SVO video enc
 | GC0308 SCCB | 44/46 | SCL/SDA |
 | GC0308 sync/PCLK | 43/42/41 | VSYNC/HSYNC/PCLK |
 | GC0308 data | 22,21,17,19,20,18,16,23 | D[0..7] |
-| Trigger/reset | 14/15 | active-low board controls |
+| Trigger/reset | 14/15 | active-low controls |
 
 No LED top-level port or pin assignment is retained.
 
-## Original clock chain to preserve
+## Original clock chain
 
 - 8 MHz `clk8` -> 24 MHz camera clock.
-- 24 MHz -> 96 MHz HyperRAM-related PLL output.
-- HDMI uses an independent 27 MHz input on pin 45; expected 371.25 MHz serializer clock and 74.25 MHz pixel clock for 720p60.
+- Preserve the original 24 MHz -> 96 MHz HyperRAM PLL configuration.
+- HDMI uses the separate 27 MHz input on pin 45. The exact PLL IP and resulting pixel/5x-pixel clocks still need to be imported/configured and checked against the selected SVO mode.
 
-## Branch contents
+## Current branch implementation
 
-This branch is intentionally restricted to the HDMI workspace and the minimum SVO encoder/TMDS reference RTL required for HDMI. The previous Sipeed-camera-based integration has been removed. The independent camera/HyperRAM/UART implementation remains in `main`.
+- `hdmi_core/svo_enc.v`: imported SVO encoder; four-entry control FIFO now uses extended 3-bit pointers and explicit full detection.
+- `hdmi_core/svo_stream_tx.v`: RGB888 stream-to-SVO/TMDS wrapper with pixel-domain reset release qualified by PLL lock.
+- `rgb565_fifo_stream.vhd`: two-pixels-per-word RGB565 FIFO unpacking, RGB888 expansion, ready/valid and SOF.
+- `hyperram_frame_reader.vhd`: continuous sequential HyperRAM burst reader with FIFO occupancy throttling.
+- `hyperram_line_reader.vhd`: retained as UART-era reference; do not connect it as the HDMI frame source.
 
-## Current implementation status
+## Critical assumptions still unverified
 
-The branch has been cleaned and pivoted to the correct source baseline. Baseline camera/HyperRAM RTL and SVO encoder/TMDS source blocks are staged in the HDMI project tree. Pin constraints and work logs are updated.
+1. One accepted HyperRAM read command returns exactly eight 32-bit data beats.
+2. Address stride 16 is correct for the generated Gowin HyperRAM IP in read mode.
+3. The adapter's 21-cycle command interval is valid under continuous reads.
+4. FIFO occupancy synchronization and safety margin prevent overflow while bursts are in flight.
+5. The selected SVO mode, pixel clock and HDMI PLL configuration match the actual output timing.
+6. The stream source supplies exactly one frame of pixels and holds each pixel stable until the SVO ready handshake.
 
-The integrated HDMI top-level, UART-free adaptation, HyperRAM readout-to-video buffering, and Gowin project manifest are still pending. Do not treat the current tree as build-ready.
+## Not yet completed
 
-## Next actions
+- Extract the original camera capture and HyperRAM writer into a UART-free HDMI top-level.
+- Connect the original HyperRAM memory IP to the continuous frame reader.
+- Instantiate the output async FIFO and connect it to `rgb565_fifo_stream`.
+- Generate/import the HDMI PLL and Gowin project manifest.
+- Add directed testbenches for the reader, pixel adapter and SVO encoder; run simulation and Gowin compilation.
+- Run synthesis, P&R, timing/CDC review and physical board validation.
 
-1. Inspect original top's capture/write path and isolate UART-independent signals.
-2. Create the new top-level without `uart_tx_o`, UART protocol, UART serializer or `O_led`.
-3. Preserve the existing camera configuration and HyperRAM writer; no reimplementation of the camera path from Sipeed.
-4. Define the memory-read-to-video FIFO/line-buffer contract and implement the read adapter for continuous HDMI consumption.
-5. Integrate SVO encoder/TMDS with explicit valid/ready/SOF handling.
-6. Finalize Gowin project and timing constraints; run simulation, Gowin compile, synthesis, P&R, timing and CDC checks.
-7. Perform board validation and record measured results.
+**This branch is not build-ready yet.** No simulation, synthesis, P&R or board test has been claimed.
