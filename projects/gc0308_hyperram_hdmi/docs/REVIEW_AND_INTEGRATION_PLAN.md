@@ -37,7 +37,7 @@ The original Sipeed `video_top.v` has:
 - 32-bit memory data, 22-bit address, command/command-enable and 4-bit data mask;
 - 16-bit frame-buffer output pixels;
 - 720p output timing: 1650 total horizontal clocks, 750 total vertical lines, 1280 x 720 active output, and 640 x 480 read window;
-- TMDS serial PLL configured for 371.25 MHz and a derived 74.25 MHz pixel clock.
+- TMDS serial PLL configured for 371.25 MHz and a derived 74.25 MHz pixel clock; the same PLL's divided output is configured for 12.5 MHz and is wired to camera XCLK in the reference top. The source comment calling this 24 MHz does not match the checked PLL configuration.
 
 The original camera path is OV2640-specific. It instantiates `OV2640_Controller` and derives a 16-bit value from a 10-bit bus. Neither the OV2640 register table nor the 10-bit RAW camera expression is suitable for GC0308.
 
@@ -74,7 +74,7 @@ The GC0308 project also has a custom writer/reader path and an asynchronous capt
 | TMDS data[1] | UART pin 32 | positive pin 32 | Yes |
 | TMDS data[2] | clock pin 35 | positive pin 35 | Yes |
 
-The Sipeed top's input clock pin 45 is the board 27 MHz clock, not the GC0308 project's 8 MHz clock on pin 35. The final design must use one coherent clock tree and regenerate/verify PLL configurations. Do not merely merge the two constraint files. TMDS drive-strength constraints in the Sipeed snapshot are also known to produce Gowin diagnostics in the existing environment; re-evaluate them against the exact device/package/tool version.
+The Sipeed top's input clock pin 45 is the board 27 MHz clock, not the GC0308 project's 8 MHz clock on pin 35. Its camera XCLK is 12.5 MHz according to the checked PLL configuration, while the existing GC0308 project derives 24 MHz from 8 MHz. The final design must use one coherent clock tree and regenerate/verify PLL configurations; the 12.5 MHz Sipeed XCLK must not be reused as if it met the existing GC0308 clock requirement. Do not merely merge the two constraint files. TMDS drive-strength constraints in the Sipeed snapshot are also known to produce Gowin diagnostics in the existing environment; re-evaluate them against the exact device/package/tool version.
 
 Clock domains that must be explicitly handled and constrained:
 1. board reference clock / PLL outputs;
@@ -97,7 +97,19 @@ Before implementing the adapter, verify:
 
 The 32-bit word output from the existing packer must not be wired directly to a 16-bit video input.
 
-## 7. Integration alternatives to evaluate
+## 7. First-order frame and bandwidth model
+
+For 640 x 480 RGB565:
+- pixels/frame = 307,200;
+- bytes/frame = 614,400 (600 KiB);
+- at 30 frames/s, one-way payload = 18.432 MB/s;
+- at 60 frames/s, one-way payload = 36.864 MB/s.
+
+If the design captures and displays one 640x480 frame for every 720p60 output frame, the ideal payload lower bound is approximately 36.864 MB/s for writes plus 36.864 MB/s for reads, or 73.728 MB/s aggregate before HyperRAM command overhead, refresh, arbitration gaps and FIFO margin. At 30 capture frames/s with 60 display refreshes/s, the corresponding ideal aggregate is 55.296 MB/s. These are arithmetic lower bounds, not measured controller throughput.
+
+The 74.25 MHz HDMI pixel clock is not the average memory-read rate: the 640x480 read window is consumed in bursts within the 720p raster, so the output FIFO must absorb peak active-window demand and memory service jitter. The actual read-enable/window behavior must be checked in `syn_gen.v` and verified against FIFO depth and refill latency.
+
+## 8. Integration alternatives to evaluate
 
 ### A. Keep the Sipeed Frame Buffer + its paired HyperRAM controller
 
@@ -134,7 +146,7 @@ Recommended next evidence-gathering tasks:
 4. establish whether simultaneous capture and display are required or a one-frame capture-then-display mode is acceptable;
 5. inspect board documentation for the pin-45 oscillator and all TMDS bank voltage/drive constraints.
 
-## 8. Known inherited diagnostics / defects to resolve
+## 9. Known inherited diagnostics / defects to resolve
 
 The existing audit records these Sipeed source/tool diagnostics:
 - Verilog redeclaration of `key_flag`;
@@ -147,7 +159,7 @@ The existing audit records these Sipeed source/tool diagnostics:
 
 Also, the reviewed `video_top.v` references `sys_resetn` without an explicit declaration in the shown source. If the compiler treats this as an implicit net, it is still a fragile source defect and should be made explicit when deriving the new top. Do not silence warnings wholesale; correct widths and reset semantics.
 
-## 9. Verification gates
+## 10. Verification gates
 
 | Gate | Required evidence | Status |
 |---|---|---|
@@ -160,7 +172,7 @@ Also, the reviewed `video_top.v` references `sys_resetn` without an explicit dec
 | Synthesis/P&R | Gowin reports, resource and timing closure | Not run |
 | Board test | camera capture + stable HDMI image + frame integrity evidence | Not run |
 
-## 10. Recovery instructions
+## 11. Recovery instructions
 
 On resuming work:
 1. read `WORK_LOG/CURRENT_STATE.md`;
