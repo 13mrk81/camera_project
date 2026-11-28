@@ -14,6 +14,7 @@
 - [ ] Compile بدون error
 - [ ] هیچ entity/module unresolved یا black-box ناخواسته وجود نداشته باشد
 - [ ] بررسی warnings مربوط به latch، multiple driver، pin pair و unconstrained path
+- [ ] تأیید نبود PA2014 برای همه ELVDS_OBUFها و اتصال مستقیم O/OB به پورت‌های P/N top-level
 - [ ] Synthesis و P&R کامل
 - [ ] تطبیق TMDS pairs: clock 28/27؛ data 30/29، 32/31، 35/34
 - [ ] بررسی عدم استفاده از pin 10 به‌عنوان clock

@@ -142,3 +142,14 @@ Candidate اصلاحات زیر را دارد:
 
 ## 9. Reset input pull-up
 ورودی `key2_n_i` روی pin 15 از `PULL_MODE=NONE` به `PULL_MODE=UP` تغییر داده شده است. مثال رسمی Sipeed برای کلید متصل به pin 15 از pull-up استفاده می‌کند؛ این کار باعث می‌شود ورودی reset در حالت رها بودن کلید floating نماند. نوع IO و شماره پایه عوض نشده‌اند.
+
+
+## 10. ELVDS_OBUF complementary-output connectivity
+
+The pre-candidate transmitter connected each `ELVDS_OBUF.OB` output to an internal `*_unused` net instead of exposing it at the design top level. The top-level ports exposed only the P side. Gowin's PA2014 warning/error refers to a primitive output pin that is not connected to a top-level port; this exact pattern is therefore a direct candidate for the PA2014 reported in the earlier build.
+
+Candidate V1 now exposes:
+- `O_tmds_clk_p` and `O_tmds_clk_n`
+- `O_tmds_data_p[2:0]` and `O_tmds_data_n[2:0]`
+
+The `OB` ports now map directly to the corresponding N ports through `svo_stream_tx` and the VHDL top-level. The CST retains Sipeed's differential pair location convention on each P port; no duplicate N-side pin locations were invented. This is a static RTL correction, not a claim that Gowin P&R has been rerun.

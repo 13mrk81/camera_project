@@ -51,3 +51,7 @@ This candidate directory is the source of truth for future work:
 - this file
 
 Every future action must be logged in this directory. After each IDE/board step append a numbered entry and update this file and checklist with observed evidence. Do not mark an unperformed test as passed.
+
+
+## HDMI differential-output connectivity
+The candidate now exposes both TMDS polarities at the top-level: `O_tmds_clk_p/n` and `O_tmds_data_p/n[2:0]`. Each ELVDS_OBUF `OB` output is mapped directly to its N port; prior internal *_unused nets were removed. See work-log 0030. Gowin must still confirm no PA2014 warnings/errors during synthesis/P&R.

@@ -23,7 +23,9 @@ module svo_stream_tx #(
     input  wire        pixel_sof_i,
 
     output wire        O_tmds_clk_p,
-    output wire [2:0]  O_tmds_data_p
+    output wire        O_tmds_clk_n,
+    output wire [2:0]  O_tmds_data_p,
+    output wire [2:0]  O_tmds_data_n
 );
 
     reg [3:0] resetn_pixel_q;
@@ -72,9 +74,6 @@ module svo_stream_tx #(
     wire [2:0] tmds_serial;
     wire [2:0] tmds_d0, tmds_d1, tmds_d2, tmds_d3, tmds_d4;
     wire [2:0] tmds_d5, tmds_d6, tmds_d7, tmds_d8, tmds_d9;
-    wire tmds_clk_n_unused;
-    wire [2:0] tmds_data_n_unused;
-
     svo_tmds u_tmds_red (
         .clk(clk_pixel), .resetn(video_resetn), .de(!enc_user[3]),
         .ctrl(enc_user[2:1]), .din(enc_data[23:16]),
@@ -108,11 +107,11 @@ module svo_stream_tx #(
     );
 
     ELVDS_OBUF u_tmds_output [2:0] (
-        .I(tmds_serial), .O(O_tmds_data_p), .OB(tmds_data_n_unused)
+        .I(tmds_serial), .O(O_tmds_data_p), .OB(O_tmds_data_n)
     );
 
     ELVDS_OBUF u_tmds_clock (
-        .I(clk_pixel), .O(O_tmds_clk_p), .OB(tmds_clk_n_unused)
+        .I(clk_pixel), .O(O_tmds_clk_p), .OB(O_tmds_clk_n)
     );
 
 endmodule
