@@ -30,3 +30,7 @@ These upstream examples are retained as design references for the Tang Nano 4K H
 3. Compare timing parameters and pixel-clock values with the intended display mode.
 4. Separate the minimum standalone HDMI path from the camera-specific logic.
 5. Record any reused source files and their upstream revision before integration.
+
+## Local source snapshots
+
+The upstream project directories are preserved under `references/sipeed_tangnano4k/` in this repository. Each local README records the upstream commit/tree and the files intentionally omitted from the source snapshot. The standalone `hdmi_720p` example is the first bring-up target; `camera_hdmi` is reserved for the subsequent camera-to-display structural study.
