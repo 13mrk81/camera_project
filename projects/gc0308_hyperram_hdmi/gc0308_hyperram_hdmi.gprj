@@ -17,6 +17,7 @@
     <File path="src/frame_slot_controller.vhd" type="file.vhdl" enable="1"/>
     <File path="src/rgb565_fifo_stream.vhd" type="file.vhdl" enable="1"/>
     <File path="src/gowin_pllvr/gowin_pllvr_1.vhd" type="file.vhdl" enable="1"/>
+    <File path="src/gowin_pllvr/gowin_pllvr_hyperram.vhd" type="file.vhdl" enable="1"/>
     <File path="src/gowin_pllvr/Gowin_PLLVR.v" type="file.verilog" enable="1"/>
     <File path="src/gowin_clkdiv/Gowin_CLKDIV.v" type="file.verilog" enable="1"/>
     <File path="src/hdmi_core/svo_defines.vh" type="file.verilog" enable="1"/>
@@ -24,7 +25,7 @@
     <File path="src/hdmi_core/svo_stream_tx.v" type="file.verilog" enable="1"/>
     <File path="src/hdmi_core/svo_tmds.v" type="file.verilog" enable="1"/>
     <File path="src/hdmi_core/svo_utils.v" type="file.verilog" enable="1"/>
-    <File path="src/hyperram_memory_interface/hyperram_memory_interface.vhd" type="file.vhdl" enable="0"/>
+    <File path="src/hyperram_memory_interface/hyperram_memory_interface.vhd" type="file.vhdl" enable="1"/>
     <File path="constraints/gc0308_hyperram_hdmi.cst" type="file.cst" enable="1"/>
     <File path="constraints/gc0308_hyperram_hdmi.sdc" type="file.sdc" enable="1"/>
   </FileList>
