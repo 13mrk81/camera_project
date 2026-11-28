@@ -59,3 +59,7 @@ The candidate now exposes both TMDS polarities at the top-level: `O_tmds_clk_p/n
 
 ## GC0308 frame-rate status
 The Candidate verifies HBLANK/VBLANK and exposure/anti-flicker profile registers 0x01, 0x02, 0x0F, and 0xE2–0xEB by readback. The datasheet's VGA 30 fps is a maximum at 24 MHz, while Linux documents AEC/exposure-dependent frame periods. Current profile leaves AEC enabled. Fixed 30 unique fps is **not confirmed** until VSYNC period is measured over time under representative lighting. See work-log 0031.
+
+
+## HyperRAM protocol audit status
+Static comparison with Gowin IPUG944-2.1E confirms: 22-bit user address is in 16-bit words (2 bytes/unit), BL32 on x8 yields 8×32-bit beats, address increment 16, command minimum interval 19 user clocks up to 166 MHz, and user clk_out is Memory Clk/2. At 126 MHz Memory Clk the expected user clock is 63 MHz; the current 21-cycle scheduler interval has a nominal 2-cycle margin. Ideal command-cadence estimate is 96 MB/s versus 55.296 MB/s target payload. This is not a measurement; the protected generated IP is stale 96 MHz and must be regenerated before verifying exact handshake/beat timing. See work-log 0032.

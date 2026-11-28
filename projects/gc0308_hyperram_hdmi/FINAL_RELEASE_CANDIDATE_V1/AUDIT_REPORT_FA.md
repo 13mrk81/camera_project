@@ -166,3 +166,41 @@ Espressif's newer sensor component also exposes a distinct 640x480 RGB565 profil
 Candidate improvement: `C_VERIFY_TABLE` now reads back HBLANK `0x01=0x32`, VBLANK `0x02=0x0C`, timing mode `0x0F=0x01`, and exposure/anti-flicker threshold registers `0xE2–0xEB`. This checks that the intended timing profile was written; it does **not** prove the resulting frame rate.
 
 Release gate: measure consecutive VSYNC frame intervals for multiple seconds under representative lighting, record minimum/average/maximum fps, and confirm 30 unique frames/s if this is a hard requirement. If AEC reduces the rate, evaluate a controlled exposure/blanking profile as a separate sensor-tuning change; do not guess register edits.
+
+
+## 12. HyperRAM protocol/address/service-budget audit
+
+### Address unit and frame map
+Gowin IPUG944-2.1E defines the user address as a 16-bit-word address (one address unit = 2 bytes), and continuous Burst Mode 32 operation advances by burst length / 2. With DQ_WIDTH=8, one user data beat is 32 bits (4 bytes), a BL32 transaction is eight 32-bit beats, and the correct user-address increment is 16.
+
+For one 640×480 RGB565 frame:
+- 614,400 bytes
+- 153,600 32-bit words
+- 19,200 BL32 bursts
+- 16 user-address units per burst
+- 307,200 user-address units per frame
+
+So the Candidate slot map in `frame_slot_controller` is dimensionally consistent:
+- slot0: 0
+- slot1: 307,200
+- slot2: 614,400
+- slot3: 921,600
+- end-exclusive: 1,228,800 user-address units (2,457,600 bytes)
+The map fits in 22-bit user-address space and within nominal 8 MB W956x8MKY capacity.
+
+### Clock, command interval and throughput estimate
+Candidate HyperRAM IPC uses `MEMORY_CLK=126` MHz. Gowin documents the user `clk_out` at one half of Memory Clk, therefore expected usr_clk is 63 MHz. W956x8MKY's documented maximum operating frequency is 200 MHz, and the IP guide lists the BL32 command interval minimum as 19 user-clock cycles for speeds up to 166 MHz. The arbiter is configured to 21 cycles, giving a 2-cycle nominal margin.
+
+At 63 MHz usr_clk and 21 clocks per BL32 command:
+`(8 words × 4 bytes × 63 MHz) / 21 = 96 MB/s`
+This is a simplified scheduler service-rate estimate, not a measurement. The intended stream demand is:
+- camera writes: 614,400 × 30 = 18.432 MB/s
+- HDMI reads: 614,400 × 60 = 36.864 MB/s
+- aggregate: 55.296 MB/s
+
+The 2:1 read/write arbitration preference matches this nominal traffic ratio. The simplified estimate gives about 1.74× throughput margin before additional stalls, turn-around, refresh, PHY and implementation effects. The IP guide separately quotes 42% BL32 efficiency; that is an aggregate IP figure and not proof that this project's complete request schedule achieves 96 MB/s.
+
+### Critical limitation
+The checked-in HyperRAM VHDL is protected/encrypted generated IP. The source text cannot expose its internals for validating command acceptance edge, data beat alignment, latency, read-valid burst length, or regenerated 126 MHz behavior. The current IP source was generated for the earlier 96 MHz profile and remains disabled. Therefore the address and rate calculations are logically consistent with the published IP guide, but the memory interface is **not build-verified** until the local Gowin V1.9.11.03 Education IP generator regenerates the IP and its actual interface/timing are checked.
+
+The official guide also specifies that `cmd=0` is read and `cmd=1` is write; the Candidate arbiter follows that convention. No actual memory transaction has been observed on the board.

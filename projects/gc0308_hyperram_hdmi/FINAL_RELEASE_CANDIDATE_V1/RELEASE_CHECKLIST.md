@@ -45,6 +45,11 @@
 - [ ] تأیید 30 unique camera frames/s در شرایط موردنیاز؛ به AEC و تغییر exposure توجه شود
 
 ## E. HyperRAM
+- [ ] Confirm user address is 16-bit-word address (2 bytes/unit) in regenerated IP documentation/interface
+- [ ] Confirm BL32 means 8 × 32-bit user beats and address stride 16
+- [ ] Confirm 63 MHz user clock from 126 MHz Memory Clk
+- [ ] Confirm 21-cycle command interval against regenerated IP and measured command acceptance
+- [ ] Confirm 8 write beats and 8 read-valid beats per transaction on actual IP
 - [ ] init calibration و reset sequence درست
 - [ ] تست مستقل read/write و readback pattern
 - [ ] هر BL32 دقیقاً 8 کلمه 32-bit

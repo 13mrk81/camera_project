@@ -21,6 +21,9 @@
 1. Camera to HyperRAM
 2. HyperRAM to HDMI pixel stream
 
+## HyperRAM qualification
+The address/stride and theoretical scheduler service budget have been checked against Gowin IPUG944-2.1E. This is static reasoning only; protected generated HyperRAM IP must be regenerated at 126 MHz and its real beat/command timing verified before use. See `AUDIT_REPORT_FA.md`, `IP_REGENERATION_REQUIRED.md`, and `RELEASE_CHECKLIST.md`.
+
 ## Camera frame-rate qualification
 The camera profile targets up to 30 VGA frames/s at 24 MHz XCLK, but the GC0308 maximum is not a fixed-rate guarantee. The current profile keeps AEC enabled and actual frame period can vary with exposure and lighting. Measure VSYNC over time before claiming 30 unique fps. See `AUDIT_REPORT_FA.md` and `RELEASE_CHECKLIST.md`.
 
