@@ -7,6 +7,7 @@ entity gc0308_hyperram_hdmi_top is
         clk8 : in std_logic;
         hdmi_ref_clk : in std_logic;
         key2_n_i : in std_logic;
+        cam_clk : out std_logic;
         cam_sda : inout std_logic;
         cam_scl : inout std_logic;
         cam_pclk : in std_logic;
