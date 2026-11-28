@@ -2,7 +2,7 @@
 
 Last updated: 2026-11-28
 Branch: feature/gc0308-hyperram-hdmi
-Last work-log entry: 0018-camera-vs-hdmi-frame-rate.md
+Last work-log entry: 0019-memory-service-budget.md
 
 ## Required baseline
 
@@ -87,3 +87,12 @@ A candidate to investigate is retaining PLL #1 for 8 -> 24 MHz and repurposing P
 - Working assumption: preserve 60Hz HDMI timing and repeat each camera frame twice. This requires two full-frame reads per source frame if replayed from HyperRAM.
 - Updated ideal traffic: write 18.432 MB/s + read 36.864 MB/s = 55.296 MB/s, before overhead. The 96MHz/BL32 estimate of 80.64 MB/s leaves less margin and needs actual throughput validation.
 - rgb565_fifo_stream currently stops after one frame; replay/repeat behavior and continuous memory scheduling are not implemented. See WORK_LOG/0018.
+
+
+## 30fps / 60Hz memory service budget
+
+- With 30 unique camera frames/s and 60Hz HDMI replay, ideal traffic is 18.432 MB/s write + 36.864 MB/s read = 55.296 MB/s aggregate.
+- Current 21 usr_clk-cycle interval at 48MHz corresponds to 437.5ns; eight 32-bit words per interval is a simplified 73.14 MB/s service estimate before additional stalls.
+- At 125.875MHz Memory Clk, usr_clk is nominally 62.9375MHz; 21 cycles would be 333.7ns, but preserve real-time spacing only by recalculating the interval from measured timing.
+- 125.875MHz is inside the current IPUG944-2.1E documented 50–166MHz range and below the W956x8MKY 200MHz maximum, but local generator compatibility and IP regeneration remain mandatory.
+- A shared command scheduler and safe frame ownership policy are not yet implemented. See WORK_LOG/0019.
