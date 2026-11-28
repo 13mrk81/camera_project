@@ -42,6 +42,7 @@ module svo_stream_tx #(
     wire video_resetn = resetn_pixel_q[3] & locked_pixel_q[3];
 
     wire enc_valid;
+    wire enc_ready;
     wire [23:0] enc_data;
     wire [3:0] enc_user;
 
@@ -75,15 +76,15 @@ module svo_stream_tx #(
     wire [2:0] tmds_data_n_unused;
 
     svo_tmds u_tmds_red (
-        .clk(clk_pixel), .resetn(video_resetn), .de(enc_valid && !enc_user[3]),
-        .ctrl(enc_valid ? enc_user[2:1] : 2'b00), .din(enc_data[23:16]),
+        .clk(clk_pixel), .resetn(video_resetn), .de(!enc_user[3]),
+        .ctrl(enc_user[2:1]), .din(enc_data[23:16]),
         .dout({tmds_d9[0], tmds_d8[0], tmds_d7[0], tmds_d6[0],
                tmds_d5[0], tmds_d4[0], tmds_d3[0], tmds_d2[0],
                tmds_d1[0], tmds_d0[0]})
     );
 
     svo_tmds u_tmds_green (
-        .clk(clk_pixel), .resetn(video_resetn), .de(enc_valid && !enc_user[3]),
+        .clk(clk_pixel), .resetn(video_resetn), .de(!enc_user[3]),
         .ctrl(2'b00), .din(enc_data[15:8]),
         .dout({tmds_d9[1], tmds_d8[1], tmds_d7[1], tmds_d6[1],
                tmds_d5[1], tmds_d4[1], tmds_d3[1], tmds_d2[1],
@@ -91,7 +92,7 @@ module svo_stream_tx #(
     );
 
     svo_tmds u_tmds_blue (
-        .clk(clk_pixel), .resetn(video_resetn), .de(enc_valid && !enc_user[3]),
+        .clk(clk_pixel), .resetn(video_resetn), .de(!enc_user[3]),
         .ctrl(2'b00), .din(enc_data[7:0]),
         .dout({tmds_d9[2], tmds_d8[2], tmds_d7[2], tmds_d6[2],
                tmds_d5[2], tmds_d4[2], tmds_d3[2], tmds_d2[2],
