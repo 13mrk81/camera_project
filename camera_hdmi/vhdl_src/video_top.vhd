@@ -32,7 +32,7 @@ architecture rtl of video_top is
     component Video_Frame_Buffer_Top is
         port (
             I_rst_n, I_dma_clk : in std_logic;
-            I_wr_halt, I_rd_halt : in std_logic;
+            I_wr_halt, I_rd_halt : in std_logic_vector(0 downto 0);
             I_vin0_clk, I_vin0_vs_n, I_vin0_de : in std_logic;
             I_vin0_data : in std_logic_vector(15 downto 0);
             O_vin0_fifo_full : out std_logic;
@@ -221,7 +221,7 @@ begin
 
     Video_Frame_Buffer_Top_inst : Video_Frame_Buffer_Top
         port map (
-            I_rst_n => init_calib, I_dma_clk => dma_clk, I_wr_halt => '0', I_rd_halt => '0',
+            I_rst_n => init_calib, I_dma_clk => dma_clk, I_wr_halt => "0", I_rd_halt => "0",
             I_vin0_clk => ch0_vfb_clk_in, I_vin0_vs_n => ch0_vfb_vs_in,
             I_vin0_de => ch0_vfb_de_in, I_vin0_data => ch0_vfb_data_in,
             O_vin0_fifo_full => open,
