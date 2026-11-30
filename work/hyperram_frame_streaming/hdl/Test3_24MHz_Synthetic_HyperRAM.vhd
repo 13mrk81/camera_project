@@ -105,6 +105,7 @@ architecture rtl of Test3_24MHz_Synthetic_HyperRAM is
     component Gowin_PLLVR_1 is
         port (
             clkout : out std_logic;
+            lock   : out std_logic;
             clkin  : in  std_logic
         );
     end component;
@@ -170,6 +171,7 @@ architecture rtl of Test3_24MHz_Synthetic_HyperRAM is
     -- Clocks and HyperRAM IP interface.
     --------------------------------------------------------------------------
     signal clk120             : std_logic;
+    signal pll120_locked      : std_logic;
     signal clk24              : std_logic;
     signal clk96              : std_logic;
     signal usr_clk            : std_logic;
@@ -515,15 +517,17 @@ begin
     u_pll_120 : Gowin_PLLVR_1
         port map (
             clkout => clk120,
+            lock   => pll120_locked,
             clkin  => clk8
         );
 
     -- Divide the 5x clock by five to obtain the 24 MHz pixel clock.
+    -- The divider is held in reset until KEY2 is released and PLL1 locks.
     u_hdmi_clkdiv_5 : Gowin_CLKDIV
         port map (
             clkout => clk24,
             hclkin => clk120,
-            resetn => rst_n
+            resetn => key2_n_i and pll120_locked
         );
 
     -- PLL2: 24 MHz pixel/reference clock -> 96 MHz HyperRAM memory clock.
@@ -761,7 +765,7 @@ begin
     
     --------------------------------------------------------------------------
     -- Test 3: camera-independent synthetic source.
-    -- The existing PLL generates clk24 from the 8 MHz board oscillator.
+    -- The PLL/CLKDIV chain generates clk24 from the 8 MHz board oscillator.
     -- No camera PCLK/VSYNC/HREF/DVP signal participates in this data path.
     --------------------------------------------------------------------------
 synthetic_src_start <= trigger_pulse;
