@@ -82,3 +82,26 @@ Files currently captured:
 - HyperRAM contract remains abstract: one accepted read command must return exactly `G_BURST_WORDS` beats, with the configured address stride. This must be verified against the actual Gowin adapter/IP.
 - The legacy top-level `Test3_24MHz_Synthetic_HyperRAM.vhd` still instantiates the old UART/line-oriented wrapper interface and has not been integrated with the new pixel-stream interface. Do not treat the top-level as compile-ready after this interface change.
 - No GHDL compile, simulation, synthesis, timing, CDC, or hardware test has been run. These changes are committed RTL edits, not verified behavior.
+
+
+## SVO HDMI encoder VHDL translations
+Date: 2026-11-30
+
+Added VHDL translations of the reference SVO modules:
+- `hdl/svo_enc.vhd` — timing/control-token generation, input pixel FIFO, frame-start alignment, blanking insertion, output FIFO prefill and AXI-stream backpressure.
+- `hdl/svo_tmds.vhd` — TMDS transition-minimized symbol generation, running-disparity control, control-period symbols, and the original two-register output pipeline.
+
+Reference Verilog sources:
+- `references/sipeed_tangnano4k/hdmi_720p/src/hdmi/svo_enc.v`
+- `references/sipeed_tangnano4k/hdmi_720p/src/hdmi/svo_tmds.v`
+- Timing defaults were checked against `svo_defines.vh`.
+
+Translation notes:
+- `svo_enc` exposes explicit VHDL generics for active dimensions and porch/sync values instead of reproducing the Verilog string-valued `SVO_MODE` macro. Defaults match `SVO_MODE="640x480"`: 640x480 active, H front/sync/back = 24/56/80, V front/sync/back = 3/4/13, 24 bits/pixel.
+- `SVO_FRAMERATE` is not a functional input to the original `svo_enc` module; the pixel clock and timing totals determine the output rate.
+- Reset polarity, synchronous reset behavior, FIFO depths/pointer wrap, SOF alignment, blanking behavior, TMDS disparity decisions, control symbols, and output pipeline latency were preserved in the translation.
+- Original Clifford Wolf copyright and permissive license notice are retained in both files.
+
+Validation status:
+- Source-level review completed against the reference Verilog and timing definitions.
+- GHDL analysis/simulation, Gowin synthesis, timing analysis, and board validation have NOT yet been run. These files must not be treated as verified hardware-ready RTL until those checks pass.
