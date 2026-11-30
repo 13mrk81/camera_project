@@ -501,7 +501,7 @@ begin
     --------------------------------------------------------------------------
 
     -- KEY2 is active-low. Assertion is asynchronous; release is synchronized
-    -- to the always-running 8 MHz board clock.
+    -- to the derived 24 MHz pixel clock after the PLL/CLKDIV chain starts.
     process(clk24, key2_n_i)
     begin
         if key2_n_i = '0' then
