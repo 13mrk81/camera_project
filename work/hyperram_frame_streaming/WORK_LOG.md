@@ -16,45 +16,55 @@ Date: 2026-11-30
 Files currently captured:
 - `hdl/async_fifo_32.vhd` — dual-clock 32-bit asynchronous FIFO.
 - `hdl/hyperram_line_reader.vhd` — current line-based HyperRAM reader.
-
-The following two files were also supplied earlier in the conversation, but their complete source text is not currently available in the branch-creation context. They must be added from the exact supplied versions before the baseline set is considered complete:
-- `hyperram_line_readout.vhd`
-- `rgb565_line_serializer.vhd`
+- `hdl/hyperram_line_readout.vhd` — current line-based integration wrapper.
+- `hdl/rgb565_line_serializer.vhd` — current line-based RGB565-to-RGB888 serializer.
+- `hdl/test3_synthetic_frame_source.vhd` — deterministic synthetic byte/frame source.
+- `hdl/Test3_24MHz_Synthetic_HyperRAM.vhd` — existing top-level integration baseline, including legacy camera/UART-related logic.
 
 ## Current behavior / known limitations
 - Reader issues commands for one line and waits for a line acknowledgement before proceeding.
 - Reader waits for the output FIFO to become empty before beginning the next line.
 - FIFO writes are not backpressured by the HyperRAM response stream; a full FIFO is treated as fatal.
-- This is incompatible with continuous frame streaming and must be redesigned together with the wrapper and serializer.
+- The current top-level is a legacy integration and contains camera and UART paths. These are out of scope for the immediate synthetic streaming work.
+- The legacy synthetic source and top-level are baselines only; they are not yet a working implementation of the requested 30 FPS source behavior.
 
 ## Agreed target behavior
-- Reader may issue a new Burst only when FIFO capacity is sufficient for the full Burst, after accounting for accepted but not-yet-returned Burst beats.
-- Once a Burst is accepted, all of its response beats must be drained, even if some trailing words are no longer needed; excess words are discarded.
+- Trigger button starts periodic synthetic frame generation at 30 FPS.
+- Frame timing and frame position continue even when a frame is dropped because the capture/write buffer is full.
+- If the buffer becomes full during a frame, stop storing the remainder of that frame; do not resume storing midway through the same frame.
+- At each frame boundary, start storing the next frame only when buffer capacity permits.
+- Preserve exact valid-pixel extent for the stored frame. The reader/serializer must know how many pixels are valid, not merely how many words happened to be written.
+- After the last valid pixel, serializer emits exactly enough black pixels to complete the output frame.
+- Output FIFO capacity and flow control are independent of line length.
+- HyperRAM read bursts and FIFO draining proceed continuously; the reader must not wait for a whole line to be consumed or for the output FIFO to become completely empty before issuing more reads.
+- New read bursts are issued only when sufficient FIFO capacity is reserved for the entire burst, including responses from already accepted/in-flight bursts.
+- Once a burst is accepted, drain all of its response beats; discard excess data if the valid-pixel boundary has already been reached.
 - Serializer uses a pixel-level ready/valid interface and holds output data stable during downstream backpressure.
-- After the valid-pixel boundary, serializer emits black pixels through the end of the frame.
+- HDMI-side consumption follows its pixel timing; output data must be available without imposing line-based fill/empty barriers.
 - Source release occurs only after the final frame pixel has been accepted downstream.
 
 ## Change log
 ### 2026-11-30 — Initial workspace
 - Created branch `work/hyperram-frame-streaming` from `main`.
-- Added the two complete source files available in the current conversation context.
+- Added the baseline FIFO and line reader.
 - No RTL behavior has been modified.
 - No compile, simulation, synthesis, or hardware test has been run.
-
 
 ### 2026-11-30 — Serializer baseline added
 - Added `hdl/rgb565_line_serializer.vhd` exactly as supplied.
 - This is the current line-based baseline; no behavior changes were made.
 - No compile, simulation, synthesis, or hardware test has been run.
 
-
 ### 2026-11-30 — Readout wrapper baseline added
 - Added `hdl/hyperram_line_readout.vhd` exactly as supplied.
-- The baseline set now includes the FIFO, line reader, serializer, and readout wrapper.
-- No RTL modifications, compile, simulation, synthesis, or hardware tests have been performed.
-
+- No RTL modifications or tests have been performed.
 
 ### 2026-11-30 — Synthetic frame source added
 - Added `hdl/test3_synthetic_frame_source.vhd` exactly as supplied.
-- This module is included as a synthetic stimulus/source baseline for the streaming tests.
-- No RTL modifications, compile, simulation, synthesis, or hardware tests have been performed.
+- No RTL modifications or tests have been performed.
+
+### 2026-11-30 — Legacy top-level baseline and scope clarified
+- Added `hdl/Test3_24MHz_Synthetic_HyperRAM.vhd` exactly as supplied.
+- Camera and UART integration are explicitly out of scope for the immediate work.
+- Captured the requested behavior: trigger-started 30 FPS synthetic frames, frame-atomic drop on buffer-full, exact valid-pixel count, black fill to frame end, and continuous line-independent output FIFO operation.
+- No compile, simulation, synthesis, or hardware test has been run.
