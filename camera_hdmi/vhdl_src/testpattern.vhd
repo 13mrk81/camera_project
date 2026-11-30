@@ -68,13 +68,13 @@ begin
          (V_cnt <= (unsigned(I_v_sync) + unsigned(I_v_bporch) + unsigned(I_v_res) - 1)))
         else '0';
 
-    Pout_hs_w <= not ('1' when
+    Pout_hs_w <= '0' when
         ((H_cnt >= to_unsigned(0, 12)) and (H_cnt <= unsigned(I_h_sync) - 1))
-        else '0');
+        else '1';
 
-    Pout_vs_w <= not ('1' when
+    Pout_vs_w <= '0' when
         ((V_cnt >= to_unsigned(0, 12)) and (V_cnt <= unsigned(I_v_sync) - 1))
-        else '0');
+        else '1';
 
     process(I_pxl_clk, I_rst_n)
     begin
