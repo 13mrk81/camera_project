@@ -46,3 +46,9 @@ The following two files were also supplied earlier in the conversation, but thei
 - Added `hdl/rgb565_line_serializer.vhd` exactly as supplied.
 - This is the current line-based baseline; no behavior changes were made.
 - No compile, simulation, synthesis, or hardware test has been run.
+
+
+### 2026-11-30 — Readout wrapper baseline added
+- Added `hdl/hyperram_line_readout.vhd` exactly as supplied.
+- The baseline set now includes the FIFO, line reader, serializer, and readout wrapper.
+- No RTL modifications, compile, simulation, synthesis, or hardware tests have been performed.
