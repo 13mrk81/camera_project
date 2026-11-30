@@ -2,8 +2,8 @@ library ieee;
 use ieee.std_logic_1164.all;
 use ieee.numeric_std.all;
 
--- One-shot 24 MHz synthetic RGB565 -> HyperRAM capture and one-way RGB888 UART stream.
--- An on-board active-low pushbutton triggers capture; MATLAB is receive-only.
+-- One-shot 24 MHz synthetic RGB565 -> HyperRAM capture and RGB888 -> HDMI encoding.
+-- KEY1 triggers capture; the diagnostic UART is retained for status telemetry.
 --
 -- Memory format (640x480 defaults):
 --   4 original RGB565 bytes per 32-bit user word
@@ -321,7 +321,7 @@ architecture rtl of Test3_24MHz_Synthetic_HyperRAM is
     signal gap_count          : natural range 0 to C_MIN_GAP_CYCLES := 0;
 
     --------------------------------------------------------------------------
-    -- Read adapter and line-by-line readout subsystem.
+    -- Read adapter and continuous frame readout / HDMI output subsystem.
     --------------------------------------------------------------------------
     signal readout_start_sync_usr : std_logic := '0'; -- sticky usr_clk adapter enable
 
@@ -1237,7 +1237,7 @@ synthetic_src_start <= trigger_pulse;
 
     --------------------------------------------------------------------------
     -- End-to-end integrity checker. The final statistics snapshot is captured
-    -- only after the DONE packet has completed its UART stop bit.
+    -- after the frame serializer has completed the RGB888 frame stream.
     --------------------------------------------------------------------------
     -- Serializer statistics cross when the serializer has consumed the frame.
     stream_stats_src <= readback_crc_uart &
