@@ -52,3 +52,9 @@ The following two files were also supplied earlier in the conversation, but thei
 - Added `hdl/hyperram_line_readout.vhd` exactly as supplied.
 - The baseline set now includes the FIFO, line reader, serializer, and readout wrapper.
 - No RTL modifications, compile, simulation, synthesis, or hardware tests have been performed.
+
+
+### 2026-11-30 — Synthetic frame source added
+- Added `hdl/test3_synthetic_frame_source.vhd` exactly as supplied.
+- This module is included as a synthetic stimulus/source baseline for the streaming tests.
+- No RTL modifications, compile, simulation, synthesis, or hardware tests have been performed.
