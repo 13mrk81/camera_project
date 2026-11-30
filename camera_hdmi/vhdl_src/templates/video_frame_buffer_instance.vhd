@@ -11,7 +11,7 @@ use ieee.std_logic_1164.all;
 component Video_Frame_Buffer_Top is
     port (
         I_rst_n, I_dma_clk : in std_logic;
-        I_wr_halt, I_rd_halt : in std_logic;
+        I_wr_halt, I_rd_halt : in std_logic_vector(0 downto 0);
         I_vin0_clk, I_vin0_vs_n, I_vin0_de : in std_logic;
         I_vin0_data : in std_logic_vector(15 downto 0);
         O_vin0_fifo_full : out std_logic;
