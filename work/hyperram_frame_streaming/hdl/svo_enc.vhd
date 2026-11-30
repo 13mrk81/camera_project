@@ -116,6 +116,7 @@ begin
         variable blank_v : std_logic;
         variable hsync_v : std_logic;
         variable vsync_v : std_logic;
+        variable sof_v : std_logic;
     begin
         if rising_edge(clk) then
             if resetn = '0' then
@@ -145,10 +146,14 @@ begin
                     blank_v := '1';
                 end if;
 
+                sof_v := '0';
+                if hcursor = to_unsigned(0, G_XY_BITS) and
+                   vcursor = to_unsigned(0, G_XY_BITS) then
+                    sof_v := '1';
+                end if;
+
                 ctrl_fifo(to_integer(ctrl_fifo_wraddr)) <=
-                    blank_v & vsync_v & hsync_v &
-                    (not (or_reduce(std_logic_vector(hcursor)) or
-                          or_reduce(std_logic_vector(vcursor))));
+                    blank_v & vsync_v & hsync_v & sof_v;
 
                 h_next := hcursor;
                 v_next := vcursor;
@@ -243,7 +248,7 @@ begin
                 out_axis_tvalid_reg <= '0';
                 out_axis_tdata_reg <= (others => '0');
                 out_axis_tuser_reg <= (others => '0');
-            elsif wait_for_fifos < to_unsigned(3, 2) or out_fifo_fill = 0 then
+            elsif wait_for_fifos < to_unsigned(3, 2) or out_fifo_fill = to_unsigned(0, 2) then
                 if ctrl_fifo_fill < to_unsigned(3, 2) or
                    pixel_fifo_fill < to_unsigned(6, 3) or
                    out_fifo_fill < to_unsigned(3, 2) then
