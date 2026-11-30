@@ -3,10 +3,18 @@
 -- Original permissive license and copyright notice are retained below.
 --
 -- Copyright (C) 2014 Clifford Wolf <clifford@clifford.at>
+-- 
 -- Permission to use, copy, modify, and/or distribute this software for any
 -- purpose with or without fee is hereby granted, provided that the above
 -- copyright notice and this permission notice appear in all copies.
--- THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES.
+--
+-- THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+-- WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+-- MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
+-- ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+-- WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
+-- ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
+-- OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 
 library ieee;
 use ieee.std_logic_1164.all;
@@ -46,7 +54,7 @@ architecture rtl of svo_tmds is
         return n;
     end function;
 
-    signal dout_buf2 : std_logic_vector(9 downto 0) := (others => '0');
+    signal dout_buf2 : std_logic_vector(9 downto 0)
     signal q_out     : std_logic_vector(9 downto 0) := (others => '0');
     signal cnt       : signed(7 downto 0) := (others => '0');
 begin
@@ -80,7 +88,7 @@ begin
                     for i in 1 to 7 loop
                         q_m_v(i) := q_m_v(i - 1) xnor din(i);
                     end loop;
-                    q_m_v(8) := '0';
+                    q_m_v(8)
                 else
                     q_m_v(0) := din(0);
                     for i in 1 to 7 loop
