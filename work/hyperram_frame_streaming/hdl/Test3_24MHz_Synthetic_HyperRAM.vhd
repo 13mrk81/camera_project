@@ -40,6 +40,12 @@ entity Test3_24MHz_Synthetic_HyperRAM is
         -- FPGA -> MATLAB UART TX only; no host-to-FPGA UART data.
         uart_tx_o           : out std_logic;
 
+        -- Parallel 10-bit TMDS symbols; external serialization is still required.
+        hdmi_pixel_clk_o    : out std_logic;
+        hdmi_tmds_red_o     : out std_logic_vector(9 downto 0);
+        hdmi_tmds_green_o   : out std_logic_vector(9 downto 0);
+        hdmi_tmds_blue_o    : out std_logic_vector(9 downto 0);
+
         cnfg_led           : out std_logic;
 
         -- GC0308 connections.
@@ -317,11 +323,7 @@ architecture rtl of Test3_24MHz_Synthetic_HyperRAM is
     --------------------------------------------------------------------------
     -- Read adapter and line-by-line readout subsystem.
     --------------------------------------------------------------------------
-    signal readout_start_reg      : std_logic := '0'; -- clk24 domain, sticky
-    signal readout_start_meta_usr : std_logic := '0';
-    signal readout_start_sync_usr : std_logic := '0';
-    attribute async_reg of readout_start_meta_usr : signal is "true";
-    attribute async_reg of readout_start_sync_usr : signal is "true";
+    signal readout_start_sync_usr : std_logic := '0'; -- sticky usr_clk adapter enable
 
     signal line_cmd_valid     : std_logic;
     signal line_cmd_ready     : std_logic;
@@ -331,6 +333,28 @@ architecture rtl of Test3_24MHz_Synthetic_HyperRAM is
     signal read_ip_cmd_en     : std_logic;
     signal read_data_usr      : std_logic_vector(31 downto 0);
     signal read_data_valid_usr: std_logic;
+
+    -- RGB888 ready/valid path into SVO and three TMDS channels.
+    signal readout_frame_ready : std_logic;
+    signal readout_frame_written_pulse_usr : std_logic := '0';
+    signal readout_pixel_data  : std_logic_vector(23 downto 0);
+    signal readout_pixel_valid: std_logic;
+    signal svo_in_valid       : std_logic;
+    signal svo_in_ready       : std_logic;
+    signal svo_in_data        : std_logic_vector(23 downto 0);
+    signal svo_in_user        : std_logic_vector(0 downto 0);
+    signal hdmi_black_mode    : std_logic := '0';
+    signal hdmi_black_pixel_count : natural range 0 to C_TOTAL_PIXELS - 1 := 0;
+    signal svo_out_valid      : std_logic;
+    signal svo_out_data       : std_logic_vector(23 downto 0);
+    signal svo_out_user       : std_logic_vector(3 downto 0);
+    signal svo_de             : std_logic;
+    signal svo_blue_ctrl      : std_logic_vector(1 downto 0);
+    signal tmds_red           : std_logic_vector(9 downto 0);
+    signal tmds_green         : std_logic_vector(9 downto 0);
+    signal tmds_blue          : std_logic_vector(9 downto 0);
+    signal reader_busy_sig    : std_logic;
+    signal serializer_busy_sig: std_logic;
 
     signal uart_tx_data       : std_logic_vector(7 downto 0);
     signal uart_tx_valid      : std_logic;
@@ -461,7 +485,8 @@ begin
         severity failure;
 
     --------------------------------------------------------------------------
-    -- Clock generation: unchanged 8 MHz -> 24 MHz -> 96 MHz configuration.
+    -- Clock generation: 8 MHz -> 24 MHz pixel/source clock, plus 96 MHz
+    -- HyperRAM memory clock. Current SVO totals are 800x500; 24 MHz yields 60 Hz.
     --------------------------------------------------------------------------
 
     -- KEY2 is active-low. Assertion is asynchronous; release is synchronized
@@ -833,17 +858,6 @@ synthetic_src_start <= trigger_pulse;
         end if;
     end process;
 
-    process(usr_clk, usr_rst_n)
-    begin
-        if usr_rst_n = '0' then
-            readout_start_meta_usr <= '0';
-            readout_start_sync_usr <= '0';
-        elsif rising_edge(usr_clk) then
-            readout_start_meta_usr <= readout_start_reg;
-            readout_start_sync_usr <= readout_start_meta_usr;
-        end if;
-    end process;
-
     --------------------------------------------------------------------------
     -- HyperRAM write engine.
     --------------------------------------------------------------------------
@@ -982,8 +996,7 @@ synthetic_src_start <= trigger_pulse;
     end process;
 
     --------------------------------------------------------------------------
-    -- HyperRAM read adapter, line reader, output FIFO #2 and RGB serializer.
-    -- Serializer byte stream is consumed by the clk24 UART protocol engine.
+    -- HyperRAM frame readout, RGB serializer, SVO timing and three TMDS lanes.
     --------------------------------------------------------------------------
     u_hyperram_read_adapter : entity work.gowin_hyperram_read_adapter
         generic map (
@@ -1006,7 +1019,7 @@ synthetic_src_start <= trigger_pulse;
             rd_data_valid_o    => read_data_valid_usr
         );
 
-    u_line_readout : entity work.hyperram_line_readout
+    u_frame_readout : entity work.hyperram_line_readout
         generic map (
             G_FRAME_WIDTH          => G_FRAME_WIDTH,
             G_FRAME_HEIGHT         => G_FRAME_HEIGHT,
@@ -1018,63 +1031,145 @@ synthetic_src_start <= trigger_pulse;
             G_READ_TIMEOUT_CYCLES  => G_READ_TIMEOUT_CYCLES
         )
         port map (
-            mem_clk                => usr_clk,
-            pixel_clk               => clk24,
-            mem_rst_n              => usr_rst_n,
-            pixel_rst_n             => rst_n,
-            frame_written_i        => readout_start_sync_usr,
-            line_ack_i             => line_ack_usr,
-            line_retry_i           => '0', -- no host NACK on the one-way stream
-            line_ack_uart_i        => protocol_line_ack,
-            line_retry_uart_i      => '0',
-            mem_rd_cmd_valid_o     => line_cmd_valid,
-            mem_rd_cmd_ready_i     => line_cmd_ready,
-            mem_rd_addr_o          => line_cmd_addr,
-            mem_rd_data_i          => read_data_usr,
-            mem_rd_data_valid_i    => read_data_valid_usr,
-            uart_tx_data_o         => uart_tx_data,
-            uart_tx_valid_o        => uart_tx_valid,
-            uart_tx_ready_i        => protocol_src_ready,
-            uart_r_valid_o         => uart_r_valid,
-            uart_g_valid_o         => uart_g_valid,
-            uart_b_valid_o         => uart_b_valid,
-            rgb_r_o                => rgb_r,
-            rgb_g_o                => rgb_g,
-            rgb_b_o                => rgb_b,
-            line_read_req_o        => line_read_req,
-            line_ready_o           => line_ready,
-            line_consumed_o        => open,
-            line_complete_o        => line_complete,
-            frame_stream_done_o    => frame_reader_done,
-            serializer_done_o      => serializer_done,
-            reader_error_o         => reader_error,
-            serializer_error_o     => serializer_error,
-            line_index_o           => line_index,
-            line_word_count_o      => line_word_count,
-            fifo_write_level_o     => output_fifo_level,
-            readback_crc_o         => readback_crc_uart,
-            read_ingress_crc_o        => read_ingress_crc_usr,
-            read_ingress_word_count_o => read_ingress_word_count_usr,
-            raw_byte_count_o       => readback_raw_bytes_uart,
-            read_word_count_o      => readback_word_count_uart,
-            pixel_count_o          => output_pixel_count_uart,
-            uart_byte_count_o      => uart_byte_count_uart,
-            lines_sent_o           => lines_sent_uart,
-            addr_check_error_o     => read_addr_error
+            mem_clk                   => usr_clk,
+            pixel_clk                 => clk24,
+            mem_rst_n                 => usr_rst_n,
+            pixel_rst_n               => clk24_rst_n,
+            frame_written_i           => readout_frame_written_pulse_usr,
+            valid_pixel_count_i       => to_unsigned(C_TOTAL_PIXELS, 32),
+            frame_ready_o             => readout_frame_ready,
+            mem_rd_cmd_valid_o        => line_cmd_valid,
+            mem_rd_cmd_ready_i        => line_cmd_ready,
+            mem_rd_addr_o             => line_cmd_addr,
+            mem_rd_data_i             => read_data_usr,
+            mem_rd_data_valid_i       => read_data_valid_usr,
+            pixel_data_o              => readout_pixel_data,
+            pixel_valid_o             => readout_pixel_valid,
+            pixel_ready_i             => svo_in_ready,
+            frame_read_done_o         => frame_reader_done,
+            serializer_done_o         => serializer_done,
+            reader_busy_o              => reader_busy_sig,
+            serializer_busy_o          => serializer_busy_sig,
+            reader_error_o             => reader_error,
+            addr_check_error_o         => read_addr_error,
+            serializer_error_o         => serializer_error,
+            fifo_write_level_o         => output_fifo_level,
+            readback_crc_o             => readback_crc_uart,
+            read_ingress_crc_o         => read_ingress_crc_usr,
+            read_ingress_word_count_o  => read_ingress_word_count_usr,
+            read_word_count_o          => readback_word_count_uart,
+            pixel_count_o              => output_pixel_count_uart
         );
 
-    -- Begin prefetch when the protocol starts the first LINE packet. The
-    -- synchronized level remains asserted for every row in this one-shot frame.
-    process(clk24, rst_n)
+    -- Issue one frame descriptor after the HyperRAM write is complete.
+    -- The adapter enable stays high; frame_written is a one-cycle event.
+    process(usr_clk, usr_rst_n)
     begin
-        if rst_n = '0' then
-            readout_start_reg <= '0';
-        elsif rising_edge(clk24) then
-            if protocol_line_start = '1' then
-                readout_start_reg <= '1';
+        if usr_rst_n = '0' then
+            readout_start_sync_usr <= '0';
+            readout_frame_written_pulse_usr <= '0';
+        elsif rising_edge(usr_clk) then
+            readout_frame_written_pulse_usr <= '0';
+            if (write_done_reg = '1') and
+               (readout_start_sync_usr = '0') and
+               (readout_frame_ready = '1') then
+                readout_start_sync_usr <= '1';
+                readout_frame_written_pulse_usr <= '1';
             end if;
         end if;
     end process;
+
+    -- The readout frame is sent once. Then black active pixels are supplied
+    -- continuously so the raster timing and TMDS symbol streams keep running.
+    svo_in_valid <= readout_pixel_valid when hdmi_black_mode = '0' else '1';
+    svo_in_data  <= readout_pixel_data when hdmi_black_mode = '0' else (others => '0');
+    svo_in_user(0) <= '1' when
+        ((hdmi_black_mode = '0') and (readout_pixel_valid = '1') and
+         (output_pixel_count_uart = to_unsigned(0, 32))) or
+        ((hdmi_black_mode = '1') and (hdmi_black_pixel_count = 0))
+        else '0';
+
+    process(clk24, clk24_rst_n)
+    begin
+        if clk24_rst_n = '0' then
+            hdmi_black_mode <= '0';
+            hdmi_black_pixel_count <= 0;
+        elsif rising_edge(clk24) then
+            if serializer_done = '1' then
+                hdmi_black_mode <= '1';
+                hdmi_black_pixel_count <= 0;
+            elsif (hdmi_black_mode = '1') and (svo_in_ready = '1') then
+                if hdmi_black_pixel_count = C_TOTAL_PIXELS - 1 then
+                    hdmi_black_pixel_count <= 0;
+                else
+                    hdmi_black_pixel_count <= hdmi_black_pixel_count + 1;
+                end if;
+            end if;
+        end if;
+    end process;
+
+    u_svo_timing_encoder : entity work.svo_enc
+        generic map (
+            G_BITS_PER_PIXEL => 24,
+            G_XY_BITS        => 14,
+            G_HOR_PIXELS     => G_FRAME_WIDTH,
+            G_VER_PIXELS     => G_FRAME_HEIGHT
+        )
+        port map (
+            clk             => clk24,
+            resetn          => clk24_rst_n,
+            in_axis_tvalid  => svo_in_valid,
+            in_axis_tready  => svo_in_ready,
+            in_axis_tdata   => svo_in_data,
+            in_axis_tuser   => svo_in_user,
+            out_axis_tvalid => svo_out_valid,
+            out_axis_tready => '1',
+            out_axis_tdata  => svo_out_data,
+            out_axis_tuser  => svo_out_user
+        );
+
+    -- SVO user bits: [3]=blank, [2]=VSYNC, [1]=HSYNC, [0]=SOF.
+    svo_de        <= svo_out_valid and not svo_out_user(3);
+    svo_blue_ctrl <= svo_out_user(2 downto 1) when svo_out_valid = '1'
+                     else "00";
+
+    u_tmds_red : entity work.svo_tmds
+        port map (
+            clk => clk24, resetn => clk24_rst_n, de => svo_de,
+            ctrl => "00", din => svo_out_data(23 downto 16), dout => tmds_red
+        );
+
+    u_tmds_green : entity work.svo_tmds
+        port map (
+            clk => clk24, resetn => clk24_rst_n, de => svo_de,
+            ctrl => "00", din => svo_out_data(15 downto 8), dout => tmds_green
+        );
+
+    u_tmds_blue : entity work.svo_tmds
+        port map (
+            clk => clk24, resetn => clk24_rst_n, de => svo_de,
+            ctrl => svo_blue_ctrl, din => svo_out_data(7 downto 0), dout => tmds_blue
+        );
+
+    hdmi_pixel_clk_o  <= clk24;
+    hdmi_tmds_red_o   <= tmds_red;
+    hdmi_tmds_green_o <= tmds_green;
+    hdmi_tmds_blue_o  <= tmds_blue;
+
+    -- Legacy UART telemetry remains, but the RGB frame is no longer routed
+    -- to UART; byte counts below represent the RGB888 frame stream.
+    readback_raw_bytes_uart <= shift_left(readback_word_count_uart, 2);
+    uart_byte_count_uart <= output_pixel_count_uart +
+                            shift_left(output_pixel_count_uart, 1);
+    lines_sent_uart <= to_unsigned(G_FRAME_HEIGHT, lines_sent_uart'length);
+    uart_tx_data <= (others => '0');
+    uart_tx_valid <= '0';
+    uart_r_valid <= '0';
+    uart_g_valid <= '0';
+    uart_b_valid <= '0';
+    rgb_r <= (others => '0');
+    rgb_g <= (others => '0');
+    rgb_b <= (others => '0');
 
     -- Shared user interface to HyperRAM: writer has priority until write_done.
     process(write_state, write_addr, burst_buffer, write_beat_index,
