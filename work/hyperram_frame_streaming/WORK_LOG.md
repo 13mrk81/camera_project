@@ -120,3 +120,15 @@ Validation status:
 - Legacy UART telemetry plumbing remains, but the RGB frame is routed to HDMI rather than UART.
 - Validation: source integration only. GHDL analysis/simulation, Gowin synthesis, timing analysis, and board-level HDMI validation have NOT been run.
 - Interface boundary: these ports expose 10-bit parallel TMDS symbols, not serialized differential HDMI pairs. A board-specific serializer (e.g. OSER10), 5x clock, differential output buffers, and pin constraints are still required for physical HDMI output.
+
+
+### 2026-11-30 — Tang Nano 4K physical HDMI output and clocking
+- Added `hdl/hdmi_tmds_output.vhd`: three `OSER10` serializers for Blue/Green/Red, one `OSER10` TMDS clock lane, and four `TLVDS_OBUF` differential output buffers.
+- Replaced the previous parallel-TMDS top-level output ports with physical HDMI ports: `tmds_clk_p/n` and `tmds_d_p/n[2:0]`.
+- Added the 5x clock path: `clk8 -> Gowin_PLLVR_1 (120 MHz) -> Gowin_CLKDIV (/5) -> clk24 (24 MHz)`. The existing second PLL remains `24 MHz -> 96 MHz` for HyperRAM.
+- Added the Tang Nano 4K HDMI pin-constraint fragment and `HDMI_OUTPUT_SETUP.md`.
+- Corrected the synthetic source instantiation to match the current `test3_synthetic_frame_source` interface, including `buffer_full_i`, `capture_enable_i`, and the unused sync/index outputs.
+- Gowin IP configuration still required locally: regenerate/reconfigure `Gowin_PLLVR_1` for 8-to-120 MHz and add a `Gowin_CLKDIV` IP configured for divide-by-five. The generated IP source files are not included in this repository update.
+- The physical output stage uses Gowin primitives and is not GHDL-simulatable without simulation models. The parallel 10-bit TMDS symbols remain available internally for RTL simulation.
+- Current SVO raster remains custom 640x480 active, totals 800x500 at 24 MHz (60 Hz); it is not standard VESA 640x480 timing and monitor compatibility is not guaranteed.
+- Validation: source review only. No GHDL analysis/simulation, Gowin synthesis, timing analysis, or board test has been run.
