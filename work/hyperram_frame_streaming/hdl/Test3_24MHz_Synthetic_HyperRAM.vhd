@@ -40,11 +40,11 @@ entity Test3_24MHz_Synthetic_HyperRAM is
         -- Diagnostic/status UART TX; RGB frame pixels are routed to HDMI.
         uart_tx_o           : out std_logic;
 
-        -- Parallel 10-bit TMDS symbols; external serialization is still required.
-        hdmi_pixel_clk_o    : out std_logic;
-        hdmi_tmds_red_o     : out std_logic_vector(9 downto 0);
-        hdmi_tmds_green_o   : out std_logic_vector(9 downto 0);
-        hdmi_tmds_blue_o    : out std_logic_vector(9 downto 0);
+        -- Tang Nano 4K physical HDMI differential outputs.
+        tmds_clk_p          : out std_logic;
+        tmds_clk_n          : out std_logic;
+        tmds_d_p             : out std_logic_vector(2 downto 0);
+        tmds_d_n             : out std_logic_vector(2 downto 0);
 
         cnfg_led           : out std_logic;
 
@@ -109,6 +109,14 @@ architecture rtl of Test3_24MHz_Synthetic_HyperRAM is
         );
     end component;
 
+    component Gowin_CLKDIV is
+        port (
+            clkout : out std_logic;
+            hclkin : in  std_logic;
+            resetn : in  std_logic
+        );
+    end component;
+
     component Gowin_PLLVR is
         port (
             clkout : out std_logic;
@@ -161,6 +169,7 @@ architecture rtl of Test3_24MHz_Synthetic_HyperRAM is
     --------------------------------------------------------------------------
     -- Clocks and HyperRAM IP interface.
     --------------------------------------------------------------------------
+    signal clk120             : std_logic;
     signal clk24              : std_logic;
     signal clk96              : std_logic;
     signal usr_clk            : std_logic;
@@ -485,8 +494,8 @@ begin
         severity failure;
 
     --------------------------------------------------------------------------
-    -- Clock generation: 8 MHz -> 24 MHz pixel/source clock, plus 96 MHz
-    -- HyperRAM memory clock. Current SVO totals are 800x500; 24 MHz yields 60 Hz.
+    -- Clock generation: 8 MHz -> 120 MHz HDMI 5x clock -> 24 MHz pixel clock.
+    -- A second PLL generates the 96 MHz HyperRAM memory clock (user clock 48 MHz).
     --------------------------------------------------------------------------
 
     -- KEY2 is active-low. Assertion is asynchronous; release is synchronized
@@ -502,12 +511,22 @@ begin
         end if;
     end process;
 
-    u_pll_24 : Gowin_PLLVR_1
+    -- PLL1: 8 MHz reference -> 120 MHz HDMI serializer clock.
+    u_pll_120 : Gowin_PLLVR_1
         port map (
-            clkout => clk24,
+            clkout => clk120,
             clkin  => clk8
         );
 
+    -- Divide the 5x clock by five to obtain the 24 MHz pixel clock.
+    u_hdmi_clkdiv_5 : Gowin_CLKDIV
+        port map (
+            clkout => clk24,
+            hclkin => clk120,
+            resetn => rst_n
+        );
+
+    -- PLL2: 24 MHz pixel/reference clock -> 96 MHz HyperRAM memory clock.
     u_pll_96 : Gowin_PLLVR
         port map (
             clkout => clk96,
@@ -757,10 +776,15 @@ synthetic_src_start <= trigger_pulse;
             clk24             => clk24,
             rst_n             => clk24_rst_n,
             start_i           => synthetic_src_start,
+            buffer_full_i     => cap_fifo_full,
+            capture_enable_i  => not write_done_reg,
             synthetic_byte_o  => test3_byte_data,
             synthetic_valid_o => test3_byte_valid,
+            hsync_o           => open,
+            vsync_o           => open,
             frame_done_o      => test3_frame_done,
-            frame_error_o     => test3_frame_error
+            frame_error_o     => test3_frame_error,
+            byte_index_o      => open
         );
 
     cam_clk <= cam_clk_i;
@@ -1151,10 +1175,19 @@ synthetic_src_start <= trigger_pulse;
             ctrl => svo_blue_ctrl, din => svo_out_data(7 downto 0), dout => tmds_blue
         );
 
-    hdmi_pixel_clk_o  <= clk24;
-    hdmi_tmds_red_o   <= tmds_red;
-    hdmi_tmds_green_o <= tmds_green;
-    hdmi_tmds_blue_o  <= tmds_blue;
+    u_hdmi_tmds_output : entity work.hdmi_tmds_output
+        port map (
+            pixel_clk_i       => clk24,
+            pixel_clk_5x_i    => clk120,
+            resetn_i          => ip_rst_n,
+            tmds_red_i        => tmds_red,
+            tmds_green_i      => tmds_green,
+            tmds_blue_i       => tmds_blue,
+            tmds_clk_p_o      => tmds_clk_p,
+            tmds_clk_n_o      => tmds_clk_n,
+            tmds_data_p_o     => tmds_d_p,
+            tmds_data_n_o     => tmds_d_n
+        );
 
     -- Legacy UART telemetry remains, but the RGB frame is no longer routed
     -- to UART; byte counts below represent the RGB888 frame stream.
