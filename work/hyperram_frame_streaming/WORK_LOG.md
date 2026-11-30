@@ -40,3 +40,9 @@ The following two files were also supplied earlier in the conversation, but thei
 - Added the two complete source files available in the current conversation context.
 - No RTL behavior has been modified.
 - No compile, simulation, synthesis, or hardware test has been run.
+
+
+### 2026-11-30 — Serializer baseline added
+- Added `hdl/rgb565_line_serializer.vhd` exactly as supplied.
+- This is the current line-based baseline; no behavior changes were made.
+- No compile, simulation, synthesis, or hardware test has been run.
