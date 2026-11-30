@@ -1,16 +1,13 @@
 -- SVO - Simple Video Out FPGA Core
 -- VHDL translation of the reference Verilog module by Clifford Wolf.
--- Original permissive license and copyright notice are retained below.
 --
 -- Timing defaults correspond to SVO_MODE="640x480" in svo_defines.vh.
 -- For another SVO_MODE, set the active dimensions and porch/sync generics
 -- to the corresponding values from svo_defines.vh.
---
--- The source SVO_FRAMERATE parameter does not participate in svo_enc logic;
--- frame rate is determined by the external pixel clock and timing totals.
+-- SVO_FRAMERATE is not used by the original svo_enc logic.
 
 -- Copyright (C) 2014 Clifford Wolf <clifford@clifford.at>
--- 
+--
 -- Permission to use, copy, modify, and/or distribute this software for any
 -- purpose with or without fee is hereby granted, provided that the above
 -- copyright notice and this permission notice appear in all copies.
@@ -43,16 +40,10 @@ entity svo_enc is
     port (
         clk             : in  std_logic;
         resetn          : in  std_logic;
-
-        -- Input AXI stream; tuser(0) marks start of frame.
         in_axis_tvalid  : in  std_logic;
         in_axis_tready  : out std_logic;
         in_axis_tdata   : in  std_logic_vector(G_BITS_PER_PIXEL - 1 downto 0);
         in_axis_tuser   : in  std_logic_vector(0 downto 0);
-
-        -- Output AXI stream:
-        -- tuser(0)=start of frame, tuser(1)=hsync,
-        -- tuser(2)=vsync, tuser(3)=blank.
         out_axis_tvalid : out std_logic;
         out_axis_tready : in  std_logic;
         out_axis_tdata  : out std_logic_vector(G_BITS_PER_PIXEL - 1 downto 0);
@@ -79,25 +70,22 @@ architecture rtl of svo_enc is
     signal pixel_fifo : pixel_fifo_t;
     signal out_fifo : out_fifo_t;
 
-    signal hcursor : unsigned(G_XY_BITS - 1 downto 0)
-    signal vcursor : unsigned(G_XY_BITS - 1 downto 0) := (others => '0');
+    signal hcursor : unsigned(G_XY_BITS - 1 downto 0);
+    signal vcursor : unsigned(G_XY_BITS - 1 downto 0);
 
-    signal ctrl_fifo_wraddr, ctrl_fifo_rdaddr : ptr2_t := (others => '0');
-    signal pixel_fifo_wraddr, pixel_fifo_rdaddr : ptr3_t := (others => '0');
-    signal out_fifo_wraddr, out_fifo_rdaddr : ptr2_t := (others => '0');
+    signal ctrl_fifo_wraddr, ctrl_fifo_rdaddr : ptr2_t;
+    signal pixel_fifo_wraddr, pixel_fifo_rdaddr : ptr3_t;
+    signal out_fifo_wraddr, out_fifo_rdaddr : ptr2_t;
 
     signal ctrl_fifo_fill : ptr2_t;
     signal pixel_fifo_fill : ptr3_t;
     signal out_fifo_fill : ptr2_t;
 
-    signal in_axis_tready_reg : std_logic
-    signal out_axis_tvalid_reg : std_logic := '0';
-    signal out_axis_tdata_reg : std_logic_vector(G_BITS_PER_PIXEL - 1 downto 0) :=
-        (others => '0');
-    signal out_axis_tuser_reg : std_logic_vector(3 downto 0) := (others => '0');
-
-    signal wait_for_fifos : ptr2_t := (others => '0');
-
+    signal in_axis_tready_reg : std_logic;
+    signal out_axis_tvalid_reg : std_logic;
+    signal out_axis_tdata_reg : std_logic_vector(G_BITS_PER_PIXEL - 1 downto 0);
+    signal out_axis_tuser_reg : std_logic_vector(3 downto 0);
+    signal wait_for_fifos : ptr2_t;
 begin
     assert C_HOR_TOTAL <= 2 ** G_XY_BITS
         report "svo_enc: G_XY_BITS is too small for horizontal timing total"
@@ -115,16 +103,14 @@ begin
     out_axis_tdata  <= out_axis_tdata_reg;
     out_axis_tuser  <= out_axis_tuser_reg;
 
-    -- Generate one control token for every pixel-clock position.
-    -- The pointer arithmetic intentionally wraps modulo the FIFO depth,
-    -- matching the original Verilog implementation.
+    -- Generate timing/control tokens, preserving the original FIFO gating.
     process(clk)
-        variable h_next : unsigned(G_XY_BITS - 1 downto 0);
-        variable v_next : unsigned(G_XY_BITS - 1 downto 0);
+        variable h_next  : unsigned(G_XY_BITS - 1 downto 0);
+        variable v_next  : unsigned(G_XY_BITS - 1 downto 0);
         variable blank_v : std_logic;
         variable hsync_v : std_logic;
         variable vsync_v : std_logic;
-        variable sof_v : std_logic;
+        variable sof_v   : std_logic;
     begin
         if rising_edge(clk) then
             if resetn = '0' then
@@ -182,8 +168,7 @@ begin
         end if;
     end process;
 
-    -- Buffer incoming pixels and apply the original two-slot backpressure
-    -- margin. The frame-start marker is stored alongside each pixel.
+    -- Input pixel FIFO and its original two-entry safety margin.
     process(clk)
     begin
         if rising_edge(clk) then
@@ -207,10 +192,10 @@ begin
         end if;
     end process;
 
-    -- Match pixel data to timing tokens. Drop input pixels until a frame
-    -- start is aligned; blanking tokens consume no input pixel.
+    -- Align the incoming start-of-frame marker with the generated timing.
+    -- Blanking tokens insert zero pixels and do not consume the input FIFO.
     process(clk)
-        variable ctrl_v : std_logic_vector(3 downto 0);
+        variable ctrl_v  : std_logic_vector(3 downto 0);
         variable pixel_v : std_logic_vector(G_BITS_PER_PIXEL downto 0);
     begin
         if rising_edge(clk) then
@@ -226,7 +211,6 @@ begin
                 pixel_v := pixel_fifo(to_integer(pixel_fifo_rdaddr));
 
                 if ctrl_v(0) = '1' and pixel_v(G_BITS_PER_PIXEL) = '0' then
-                    -- Drop pixels until the incoming start-of-frame marker.
                     pixel_fifo_rdaddr <= pixel_fifo_rdaddr + 1;
                 elsif ctrl_v(3) = '1' then
                     out_fifo(to_integer(out_fifo_wraddr)) <=
@@ -244,8 +228,7 @@ begin
         end if;
     end process;
 
-    -- Drain the output FIFO only after the same prefill threshold used by
-    -- the Verilog source. AXI output data is held when the sink is stalled.
+    -- Preserve the source's output prefill threshold and ready/valid behavior.
     process(clk)
         variable next_rdaddr : ptr2_t;
     begin
@@ -256,7 +239,8 @@ begin
                 out_axis_tvalid_reg <= '0';
                 out_axis_tdata_reg <= (others => '0');
                 out_axis_tuser_reg <= (others => '0');
-            elsif wait_for_fifos < to_unsigned(3, 2) or out_fifo_fill = to_unsigned(0, 2) then
+            elsif wait_for_fifos < to_unsigned(3, 2) or
+                  out_fifo_fill = to_unsigned(0, 2) then
                 if ctrl_fifo_fill < to_unsigned(3, 2) or
                    pixel_fifo_fill < to_unsigned(6, 3) or
                    out_fifo_fill < to_unsigned(3, 2) then
@@ -284,5 +268,4 @@ begin
             end if;
         end if;
     end process;
-
 end architecture;
