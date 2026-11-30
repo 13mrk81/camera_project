@@ -17,7 +17,7 @@ on branch `study/hdmi-reference-designs`.
 | Verilog source | VHDL translation |
 |---|---|
 | `testpattern.v` | `testpattern.vhd` |
-| `video_top.v` | `video_top.vhd` |
+| `video_top.v` | `video_top.vhd`, `Reset_Sync.vhd`, `key_flag.vhd` |
 | `syn_code/syn_gen.v` | `syn_code/syn_gen.vhd` |
 | `ov2640/I2C_Interface.v` | `ov2640/I2C_Interface.vhd` |
 | `ov2640/OV2640_Controller.v` | `ov2640/OV2640_Controller.vhd` |
