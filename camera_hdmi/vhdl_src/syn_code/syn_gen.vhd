@@ -114,8 +114,16 @@ begin
             O_rden <= '0';
         elsif rising_edge(I_pxl_clk) then
             O_de   <= Pout_de_dn;
-            O_hs   <= (not Pout_hs_dn) when I_hs_pol = '1' else Pout_hs_dn;
-            O_vs   <= (not Pout_vs_dn) when I_vs_pol = '1' else Pout_vs_dn;
+            if I_hs_pol = '1' then
+                O_hs <= not Pout_hs_dn;
+            else
+                O_hs <= Pout_hs_dn;
+            end if;
+            if I_vs_pol = '1' then
+                O_vs <= not Pout_vs_dn;
+            else
+                O_vs <= Pout_vs_dn;
+            end if;
             O_rden <= Rden_dn;
         end if;
     end process;
