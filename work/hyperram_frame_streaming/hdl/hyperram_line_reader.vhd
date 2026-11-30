@@ -57,6 +57,7 @@ architecture rtl of hyperram_line_reader is
     signal state : state_t := ST_WAIT_FRAME;
 
     signal addr_reg           : unsigned(G_ADDR_WIDTH - 1 downto 0) := unsigned(G_BASE_ADDR);
+    signal addr_ref_reg       : unsigned(G_ADDR_WIDTH - 1 downto 0) := unsigned(G_BASE_ADDR);
     signal words_remaining    : natural range 0 to C_TOTAL_WORDS := 0;
     signal burst_beats_left   : natural range 0 to G_BURST_WORDS := 0;
     signal timeout_count      : natural range 0 to G_READ_TIMEOUT_CYCLES := 0;
@@ -105,7 +106,10 @@ begin
         report "Read timeout must be nonzero"
         severity failure;
 
-    rd_cmd_valid_o <= '1' when state = ST_ISSUE_BURST else '0';
+    rd_cmd_valid_o <= '1' when state = ST_ISSUE_BURST and
+                               fifo_wr_level_i <= to_unsigned(C_FIFO_DEPTH - G_BURST_WORDS,
+                                                              fifo_wr_level_i'length)
+                      else '0';
     rd_cmd_addr_o  <= std_logic_vector(addr_reg);
     fifo_wr_en_o   <= '1' when state = ST_WAIT_BURST and
                                rd_data_valid_i = '1' and
@@ -129,6 +133,7 @@ begin
         if rst_n = '0' then
             state <= ST_WAIT_FRAME;
             addr_reg <= unsigned(G_BASE_ADDR);
+            addr_ref_reg <= unsigned(G_BASE_ADDR);
             words_remaining <= 0;
             burst_beats_left <= 0;
             timeout_count <= 0;
@@ -140,6 +145,11 @@ begin
             frame_read_done_reg <= '0';
         elsif rising_edge(clk) then
             frame_read_done_reg <= '0';
+            if addr_reg /= addr_ref_reg then
+                addr_error_reg <= '1';
+                error_reg <= '1';
+                state <= ST_ERROR;
+            end if;
 
             if rd_data_valid_i = '1' and state /= ST_WAIT_BURST then
                 error_reg <= '1';
@@ -148,13 +158,15 @@ begin
                 case state is
                     when ST_WAIT_FRAME =>
                         if frame_written_i = '1' then
-                            requested_pixels := to_integer(valid_pixel_count_i);
-                            if requested_pixels > C_TOTAL_PIXELS then
+                            if valid_pixel_count_i > to_unsigned(C_TOTAL_PIXELS, 32) then
                                 error_reg <= '1';
                                 state <= ST_ERROR;
                             else
+                                requested_pixels := to_integer(valid_pixel_count_i);
                                 words_remaining <= (requested_pixels + 1) / 2;
                                 addr_reg <= unsigned(G_BASE_ADDR);
+                                addr_ref_reg <= unsigned(G_BASE_ADDR);
+                                addr_error_reg <= '0';
                                 burst_count <= (others => '0');
                                 ingress_words <= (others => '0');
                                 ingress_crc <= x"FFFFFFFF";
@@ -172,12 +184,12 @@ begin
                         -- wr_level is conservative because the FIFO read pointer
                         -- crosses into this domain through a two-flop synchronizer.
                         free_words := C_FIFO_DEPTH - to_integer(fifo_wr_level);
-                        if free_words >= G_BURST_WORDS then
-                            if rd_cmd_ready_i = '1' then
-                                burst_beats_left <= G_BURST_WORDS;
-                                timeout_count <= 0;
-                                state <= ST_WAIT_BURST;
-                            elsif timeout_count = G_READ_TIMEOUT_CYCLES - 1 then
+                        if free_words >= G_BURST_WORDS and rd_cmd_ready_i = '1' then
+                            burst_beats_left <= G_BURST_WORDS;
+                            timeout_count <= 0;
+                            state <= ST_WAIT_BURST;
+                        elsif free_words >= G_BURST_WORDS then
+                            if timeout_count = G_READ_TIMEOUT_CYCLES - 1 then
                                 error_reg <= '1';
                                 state <= ST_ERROR;
                             else
@@ -206,9 +218,13 @@ begin
                                 burst_count <= burst_count + 1;
                                 addr_reg <= addr_reg +
                                     to_unsigned(G_BURST_ADDR_STRIDE, G_ADDR_WIDTH);
+                                addr_ref_reg <= addr_ref_reg +
+                                    to_unsigned(G_BURST_ADDR_STRIDE, G_ADDR_WIDTH);
 
-                                if words_remaining = 0 or
-                                   (words_remaining = 1 and fifo_wr_full_i = '0') then
+                                if words_remaining > 0 and fifo_wr_full_i = '1' then
+                                    error_reg <= '1';
+                                    state <= ST_ERROR;
+                                elsif words_remaining <= 1 then
                                     frame_read_done_reg <= '1';
                                     state <= ST_WAIT_SERIALIZER;
                                 else
