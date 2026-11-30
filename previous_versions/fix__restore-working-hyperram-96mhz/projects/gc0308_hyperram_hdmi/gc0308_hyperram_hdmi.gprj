@@ -1,0 +1,32 @@
+<?xml version="1" encoding="UTF-8"?>
+<!DOCTYPE gowin-fpga-project>
+<Project>
+    <Template>FPGA</Template>
+    <Version>5</Version>
+    <Device name="GW1NSR-4C" pn="GW1NSR-LV4CQN48PC6/I5">gw1nsr4c-000</Device>
+    <FileList>
+        <File path="src/gowin_clkdiv/Gowin_CLKDIV.v" type="file.verilog" enable="1"/>
+        <File path="src/gowin_pllvr/Gowin_PLLVR.v" type="file.verilog" enable="1"/>
+        <File path="src/hdmi_core/svo_defines.vh" type="file.verilog" enable="1"/>
+        <File path="src/hdmi_core/svo_enc.v" type="file.verilog" enable="1"/>
+        <File path="src/hdmi_core/svo_stream_tx.v" type="file.verilog" enable="1"/>
+        <File path="src/hdmi_core/svo_tmds.v" type="file.verilog" enable="1"/>
+        <File path="src/hdmi_core/svo_utils.v" type="file.verilog" enable="1"/>
+        <File path="src/async_fifo_32.vhd" type="file.vhdl" enable="1"/>
+        <File path="src/camera_interface.vhd" type="file.vhdl" enable="1"/>
+        <File path="src/frame_slot_controller.vhd" type="file.vhdl" enable="1"/>
+        <File path="src/gc0308_hyperram_hdmi_top.vhd" type="file.vhdl" enable="1"/>
+        <File path="src/gowin_pllvr/gowin_pllvr_1.vhd" type="file.vhdl" enable="1"/>
+        <File path="src/hyperram_burst_arbiter.vhd" type="file.vhdl" enable="1"/>
+        <File path="src/hyperram_frame_reader.vhd" type="file.vhdl" enable="1"/>
+        <File path="src/hyperram_frame_writer.vhd" type="file.vhdl" enable="1"/>
+        <File path="src/hyperram_memory_interface/hyperram_memory_interface.vhd" type="file.vhdl" enable="1"/>
+        <File path="src/i2c_master_nack.vhd" type="file.vhdl" enable="1"/>
+        <File path="src/pulse_toggle_cdc.vhd" type="file.vhdl" enable="1"/>
+        <File path="src/rgb565_fifo_stream.vhd" type="file.vhdl" enable="1"/>
+        <File path="src/rgb565_live_frame_packer.vhd" type="file.vhdl" enable="1"/>
+        <File path="/home/mrk/D_project/camera_project_old/projects/gc0308_hyperram_hdmi/src/gowin_pllvr/Gowin_PLLVR_HYPERRAM.vhd" type="file.vhdl" enable="1"/>
+        <File path="constraints/gc0308_hyperram_hdmi.cst" type="file.cst" enable="1"/>
+        <File path="constraints/gc0308_hyperram_hdmi.sdc" type="file.sdc" enable="1"/>
+    </FileList>
+</Project>

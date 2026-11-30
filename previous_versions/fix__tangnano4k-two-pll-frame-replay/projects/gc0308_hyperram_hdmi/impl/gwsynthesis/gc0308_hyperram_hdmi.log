@@ -1,0 +1,138 @@
+GowinSynthesis start
+Running parser ...
+Analyzing Verilog file '/home/mrk/D_project/camera_project/projects/gc0308_hyperram_hdmi/src/gowin_clkdiv/Gowin_CLKDIV.v'
+Analyzing Verilog file '/home/mrk/D_project/camera_project/projects/gc0308_hyperram_hdmi/src/hdmi_core/svo_defines.vh'
+Analyzing Verilog file '/home/mrk/D_project/camera_project/projects/gc0308_hyperram_hdmi/src/hdmi_core/svo_enc.v'
+Analyzing included file '/home/mrk/D_project/camera_project/projects/gc0308_hyperram_hdmi/src/hdmi_core/svo_defines.vh'("/home/mrk/D_project/camera_project/projects/gc0308_hyperram_hdmi/src/hdmi_core/svo_enc.v":21)
+Back to file '/home/mrk/D_project/camera_project/projects/gc0308_hyperram_hdmi/src/hdmi_core/svo_enc.v'("/home/mrk/D_project/camera_project/projects/gc0308_hyperram_hdmi/src/hdmi_core/svo_enc.v":21)
+Analyzing Verilog file '/home/mrk/D_project/camera_project/projects/gc0308_hyperram_hdmi/src/hdmi_core/svo_stream_tx.v'
+Analyzing included file '/home/mrk/D_project/camera_project/projects/gc0308_hyperram_hdmi/src/hdmi_core/svo_defines.vh'("/home/mrk/D_project/camera_project/projects/gc0308_hyperram_hdmi/src/hdmi_core/svo_stream_tx.v":9)
+Back to file '/home/mrk/D_project/camera_project/projects/gc0308_hyperram_hdmi/src/hdmi_core/svo_stream_tx.v'("/home/mrk/D_project/camera_project/projects/gc0308_hyperram_hdmi/src/hdmi_core/svo_stream_tx.v":9)
+Analyzing Verilog file '/home/mrk/D_project/camera_project/projects/gc0308_hyperram_hdmi/src/hdmi_core/svo_tmds.v'
+Analyzing included file '/home/mrk/D_project/camera_project/projects/gc0308_hyperram_hdmi/src/hdmi_core/svo_defines.vh'("/home/mrk/D_project/camera_project/projects/gc0308_hyperram_hdmi/src/hdmi_core/svo_tmds.v":15)
+Back to file '/home/mrk/D_project/camera_project/projects/gc0308_hyperram_hdmi/src/hdmi_core/svo_tmds.v'("/home/mrk/D_project/camera_project/projects/gc0308_hyperram_hdmi/src/hdmi_core/svo_tmds.v":15)
+Analyzing Verilog file '/home/mrk/D_project/camera_project/projects/gc0308_hyperram_hdmi/src/hdmi_core/svo_utils.v'
+Analyzing included file '/home/mrk/D_project/camera_project/projects/gc0308_hyperram_hdmi/src/hdmi_core/svo_defines.vh'("/home/mrk/D_project/camera_project/projects/gc0308_hyperram_hdmi/src/hdmi_core/svo_utils.v":21)
+Back to file '/home/mrk/D_project/camera_project/projects/gc0308_hyperram_hdmi/src/hdmi_core/svo_utils.v'("/home/mrk/D_project/camera_project/projects/gc0308_hyperram_hdmi/src/hdmi_core/svo_utils.v":21)
+Analyzing Verilog file '/home/mrk/D_project/camera_project/projects/gc0308_hyperram_hdmi/src/gowin_pllvr/Gowin_PLLVR_HYPERRAM.v'
+Analyzing Verilog file '/home/mrk/D_project/camera_project/projects/gc0308_hyperram_hdmi/src/gowin_pllvr/gowin_pllvr.v'
+Analyzing VHDL file '/home/mrk/D_project/camera_project/projects/gc0308_hyperram_hdmi/src/async_fifo_32.vhd'
+Analyzing entity 'async_fifo_32'("/home/mrk/D_project/camera_project/projects/gc0308_hyperram_hdmi/src/async_fifo_32.vhd":8)
+Analyzing architecture 'rtl'("/home/mrk/D_project/camera_project/projects/gc0308_hyperram_hdmi/src/async_fifo_32.vhd":30)
+Analyzing VHDL file '/home/mrk/D_project/camera_project/projects/gc0308_hyperram_hdmi/src/camera_interface.vhd'
+Analyzing entity 'camera_interface'("/home/mrk/D_project/camera_project/projects/gc0308_hyperram_hdmi/src/camera_interface.vhd":18)
+Analyzing architecture 'rtl'("/home/mrk/D_project/camera_project/projects/gc0308_hyperram_hdmi/src/camera_interface.vhd":57)
+Analyzing VHDL file '/home/mrk/D_project/camera_project/projects/gc0308_hyperram_hdmi/src/frame_slot_controller.vhd'
+Analyzing entity 'frame_slot_controller'("/home/mrk/D_project/camera_project/projects/gc0308_hyperram_hdmi/src/frame_slot_controller.vhd":7)
+Analyzing architecture 'rtl'("/home/mrk/D_project/camera_project/projects/gc0308_hyperram_hdmi/src/frame_slot_controller.vhd":24)
+Analyzing VHDL file '/home/mrk/D_project/camera_project/projects/gc0308_hyperram_hdmi/src/rgb565_live_frame_packer.vhd'
+Analyzing entity 'rgb565_live_frame_packer'("/home/mrk/D_project/camera_project/projects/gc0308_hyperram_hdmi/src/rgb565_live_frame_packer.vhd":6)
+Analyzing architecture 'rtl'("/home/mrk/D_project/camera_project/projects/gc0308_hyperram_hdmi/src/rgb565_live_frame_packer.vhd":25)
+Analyzing VHDL file '/home/mrk/D_project/camera_project/projects/gc0308_hyperram_hdmi/src/pulse_toggle_cdc.vhd'
+Analyzing entity 'pulse_toggle_cdc'("/home/mrk/D_project/camera_project/projects/gc0308_hyperram_hdmi/src/pulse_toggle_cdc.vhd":7)
+Analyzing architecture 'rtl'("/home/mrk/D_project/camera_project/projects/gc0308_hyperram_hdmi/src/pulse_toggle_cdc.vhd":18)
+Analyzing VHDL file '/home/mrk/D_project/camera_project/projects/gc0308_hyperram_hdmi/src/hyperram_frame_writer.vhd'
+Analyzing entity 'hyperram_frame_writer'("/home/mrk/D_project/camera_project/projects/gc0308_hyperram_hdmi/src/hyperram_frame_writer.vhd":7)
+Analyzing architecture 'rtl'("/home/mrk/D_project/camera_project/projects/gc0308_hyperram_hdmi/src/hyperram_frame_writer.vhd":29)
+Analyzing VHDL file '/home/mrk/D_project/camera_project/projects/gc0308_hyperram_hdmi/src/hyperram_frame_reader.vhd'
+Analyzing entity 'hyperram_frame_reader'("/home/mrk/D_project/camera_project/projects/gc0308_hyperram_hdmi/src/hyperram_frame_reader.vhd":6)
+Analyzing architecture 'rtl'("/home/mrk/D_project/camera_project/projects/gc0308_hyperram_hdmi/src/hyperram_frame_reader.vhd":32)
+Analyzing VHDL file '/home/mrk/D_project/camera_project/projects/gc0308_hyperram_hdmi/src/hyperram_burst_arbiter.vhd'
+Analyzing entity 'hyperram_burst_arbiter'("/home/mrk/D_project/camera_project/projects/gc0308_hyperram_hdmi/src/hyperram_burst_arbiter.vhd":23)
+Analyzing architecture 'rtl'("/home/mrk/D_project/camera_project/projects/gc0308_hyperram_hdmi/src/hyperram_burst_arbiter.vhd":60)
+Analyzing VHDL file '/home/mrk/D_project/camera_project/projects/gc0308_hyperram_hdmi/src/rgb565_fifo_stream.vhd'
+Analyzing entity 'rgb565_fifo_stream'("/home/mrk/D_project/camera_project/projects/gc0308_hyperram_hdmi/src/rgb565_fifo_stream.vhd":15)
+Analyzing architecture 'rtl'("/home/mrk/D_project/camera_project/projects/gc0308_hyperram_hdmi/src/rgb565_fifo_stream.vhd":40)
+Analyzing VHDL file '/home/mrk/D_project/camera_project/projects/gc0308_hyperram_hdmi/src/gc0308_hyperram_hdmi_top.vhd'
+Analyzing entity 'gc0308_hyperram_hdmi_top'("/home/mrk/D_project/camera_project/projects/gc0308_hyperram_hdmi/src/gc0308_hyperram_hdmi_top.vhd":5)
+Analyzing architecture 'rtl'("/home/mrk/D_project/camera_project/projects/gc0308_hyperram_hdmi/src/gc0308_hyperram_hdmi_top.vhd":30)
+Analyzing VHDL file '/home/mrk/D_project/camera_project/projects/gc0308_hyperram_hdmi/src/hyperram_memory_interface/hyperram_memory_interface.vhd'
+Analyzing entity 'matched_rvld_fifo'("/home/mrk/D_project/camera_project/projects/gc0308_hyperram_hdmi/src/hyperram_memory_interface/hyperram_memory_interface.vhd":3701)
+Analyzing architecture 'beh'("/home/mrk/D_project/camera_project/projects/gc0308_hyperram_hdmi/src/hyperram_memory_interface/hyperram_memory_interface.vhd":3701)
+Analyzing entity '\~hpram_lane.HyperRAM_Memory_Interface_Top\'("/home/mrk/D_project/camera_project/projects/gc0308_hyperram_hdmi/src/hyperram_memory_interface/hyperram_memory_interface.vhd":3701)
+Analyzing architecture 'beh'("/home/mrk/D_project/camera_project/projects/gc0308_hyperram_hdmi/src/hyperram_memory_interface/hyperram_memory_interface.vhd":3701)
+Analyzing entity '\~hpram_wd.HyperRAM_Memory_Interface_Top\'("/home/mrk/D_project/camera_project/projects/gc0308_hyperram_hdmi/src/hyperram_memory_interface/hyperram_memory_interface.vhd":3701)
+Analyzing architecture 'beh'("/home/mrk/D_project/camera_project/projects/gc0308_hyperram_hdmi/src/hyperram_memory_interface/hyperram_memory_interface.vhd":3701)
+Analyzing entity '\~hpram_init.HyperRAM_Memory_Interface_Top\'("/home/mrk/D_project/camera_project/projects/gc0308_hyperram_hdmi/src/hyperram_memory_interface/hyperram_memory_interface.vhd":3701)
+Analyzing architecture 'beh'("/home/mrk/D_project/camera_project/projects/gc0308_hyperram_hdmi/src/hyperram_memory_interface/hyperram_memory_interface.vhd":3701)
+Analyzing entity '\~hpram_sync.HyperRAM_Memory_Interface_Top\'("/home/mrk/D_project/camera_project/projects/gc0308_hyperram_hdmi/src/hyperram_memory_interface/hyperram_memory_interface.vhd":3701)
+Analyzing architecture 'beh'("/home/mrk/D_project/camera_project/projects/gc0308_hyperram_hdmi/src/hyperram_memory_interface/hyperram_memory_interface.vhd":3701)
+Analyzing entity '\~hpram_top.HyperRAM_Memory_Interface_Top\'("/home/mrk/D_project/camera_project/projects/gc0308_hyperram_hdmi/src/hyperram_memory_interface/hyperram_memory_interface.vhd":3701)
+Analyzing architecture 'beh'("/home/mrk/D_project/camera_project/projects/gc0308_hyperram_hdmi/src/hyperram_memory_interface/hyperram_memory_interface.vhd":3701)
+Analyzing entity 'hyperram_memory_interface_top'("/home/mrk/D_project/camera_project/projects/gc0308_hyperram_hdmi/src/hyperram_memory_interface/hyperram_memory_interface.vhd":3701)
+Analyzing architecture 'beh'("/home/mrk/D_project/camera_project/projects/gc0308_hyperram_hdmi/src/hyperram_memory_interface/hyperram_memory_interface.vhd":3701)
+Analyzing VHDL file '/home/mrk/D_project/camera_project/projects/gc0308_hyperram_hdmi/src/i2c_master_nack.vhd'
+Analyzing entity 'i2c_master_nack'("/home/mrk/D_project/camera_project/projects/gc0308_hyperram_hdmi/src/i2c_master_nack.vhd":5)
+Analyzing architecture 'rtl'("/home/mrk/D_project/camera_project/projects/gc0308_hyperram_hdmi/src/i2c_master_nack.vhd":41)
+Processing 'gc0308_hyperram_hdmi_top(rtl)'("/home/mrk/D_project/camera_project/projects/gc0308_hyperram_hdmi/src/gc0308_hyperram_hdmi_top.vhd":5)
+Switching to Verilog mode to elaborate module 'Gowin_PLLVR'("/home/mrk/D_project/camera_project/projects/gc0308_hyperram_hdmi/src/gc0308_hyperram_hdmi_top.vhd":155)
+Compiling module 'Gowin_PLLVR'("/home/mrk/D_project/camera_project/projects/gc0308_hyperram_hdmi/src/gowin_pllvr/gowin_pllvr.v":9)
+Returning to VHDL mode to continue with elaboration("/home/mrk/D_project/camera_project/projects/gc0308_hyperram_hdmi/src/gc0308_hyperram_hdmi_top.vhd":155)
+Switching to Verilog mode to elaborate module '\Gowin_PLLVR_HYPERRAM\'("/home/mrk/D_project/camera_project/projects/gc0308_hyperram_hdmi/src/gc0308_hyperram_hdmi_top.vhd":158)
+Compiling module 'Gowin_PLLVR_HYPERRAM'("/home/mrk/D_project/camera_project/projects/gc0308_hyperram_hdmi/src/gowin_pllvr/Gowin_PLLVR_HYPERRAM.v":9)
+Returning to VHDL mode to continue with elaboration("/home/mrk/D_project/camera_project/projects/gc0308_hyperram_hdmi/src/gc0308_hyperram_hdmi_top.vhd":158)
+Switching to Verilog mode to elaborate module 'Gowin_CLKDIV'("/home/mrk/D_project/camera_project/projects/gc0308_hyperram_hdmi/src/gc0308_hyperram_hdmi_top.vhd":159)
+Compiling module 'Gowin_CLKDIV'("/home/mrk/D_project/camera_project/projects/gc0308_hyperram_hdmi/src/gowin_clkdiv/Gowin_CLKDIV.v":1)
+Returning to VHDL mode to continue with elaboration("/home/mrk/D_project/camera_project/projects/gc0308_hyperram_hdmi/src/gc0308_hyperram_hdmi_top.vhd":159)
+Processing 'camera_interface(rtl)'("/home/mrk/D_project/camera_project/projects/gc0308_hyperram_hdmi/src/camera_interface.vhd":18)
+Processing 'i2c_master_nack(rtl)'("/home/mrk/D_project/camera_project/projects/gc0308_hyperram_hdmi/src/i2c_master_nack.vhd":5)
+'others' clause is never selected("/home/mrk/D_project/camera_project/projects/gc0308_hyperram_hdmi/src/camera_interface.vhd":624)
+'others' clause is never selected("/home/mrk/D_project/camera_project/projects/gc0308_hyperram_hdmi/src/camera_interface.vhd":820)
+Processing 'rgb565_live_frame_packer(rtl)'("/home/mrk/D_project/camera_project/projects/gc0308_hyperram_hdmi/src/rgb565_live_frame_packer.vhd":6)
+'others' clause is never selected("/home/mrk/D_project/camera_project/projects/gc0308_hyperram_hdmi/src/rgb565_live_frame_packer.vhd":75)
+Processing 'async_fifo_32(g_addr_bits=11)(rtl)'("/home/mrk/D_project/camera_project/projects/gc0308_hyperram_hdmi/src/async_fifo_32.vhd":8)
+Extracting RAM for identifier 'mem'("/home/mrk/D_project/camera_project/projects/gc0308_hyperram_hdmi/src/async_fifo_32.vhd":34)
+Processing 'pulse_toggle_cdc(rtl)'("/home/mrk/D_project/camera_project/projects/gc0308_hyperram_hdmi/src/pulse_toggle_cdc.vhd":7)
+Processing 'frame_slot_controller(rtl)'("/home/mrk/D_project/camera_project/projects/gc0308_hyperram_hdmi/src/frame_slot_controller.vhd":7)
+Processing 'hyperram_frame_writer(rtl)'("/home/mrk/D_project/camera_project/projects/gc0308_hyperram_hdmi/src/hyperram_frame_writer.vhd":7)
+'others' clause is never selected("/home/mrk/D_project/camera_project/projects/gc0308_hyperram_hdmi/src/hyperram_frame_writer.vhd":121)
+Processing 'hyperram_frame_reader(rtl)'("/home/mrk/D_project/camera_project/projects/gc0308_hyperram_hdmi/src/hyperram_frame_reader.vhd":6)
+'others' clause is never selected("/home/mrk/D_project/camera_project/projects/gc0308_hyperram_hdmi/src/hyperram_frame_reader.vhd":123)
+Processing 'async_fifo_32(rtl)'("/home/mrk/D_project/camera_project/projects/gc0308_hyperram_hdmi/src/async_fifo_32.vhd":8)
+Extracting RAM for identifier 'mem'("/home/mrk/D_project/camera_project/projects/gc0308_hyperram_hdmi/src/async_fifo_32.vhd":34)
+Processing 'hyperram_burst_arbiter(rtl)'("/home/mrk/D_project/camera_project/projects/gc0308_hyperram_hdmi/src/hyperram_burst_arbiter.vhd":23)
+'others' clause is never selected("/home/mrk/D_project/camera_project/projects/gc0308_hyperram_hdmi/src/hyperram_burst_arbiter.vhd":222)
+Processing '**(**)'("/home/mrk/D_project/camera_project/projects/gc0308_hyperram_hdmi/src/hyperram_memory_interface/hyperram_memory_interface.vhd":3701)
+Processing 'rgb565_fifo_stream(rtl)'("/home/mrk/D_project/camera_project/projects/gc0308_hyperram_hdmi/src/rgb565_fifo_stream.vhd":15)
+'others' clause is never selected("/home/mrk/D_project/camera_project/projects/gc0308_hyperram_hdmi/src/rgb565_fifo_stream.vhd":202)
+Switching to Verilog mode to elaborate module 'svo_stream_tx'("/home/mrk/D_project/camera_project/projects/gc0308_hyperram_hdmi/src/gc0308_hyperram_hdmi_top.vhd":387)
+Compiling module 'svo_stream_tx'("/home/mrk/D_project/camera_project/projects/gc0308_hyperram_hdmi/src/hdmi_core/svo_stream_tx.v":11)
+Compiling module 'svo_enc(SVO_MODE="640x480V")'("/home/mrk/D_project/camera_project/projects/gc0308_hyperram_hdmi/src/hdmi_core/svo_enc.v":23)
+Extracting RAM for identifier 'ctrl_fifo'("/home/mrk/D_project/camera_project/projects/gc0308_hyperram_hdmi/src/hdmi_core/svo_enc.v":48)
+Extracting RAM for identifier 'pixel_fifo'("/home/mrk/D_project/camera_project/projects/gc0308_hyperram_hdmi/src/hdmi_core/svo_enc.v":51)
+Extracting RAM for identifier 'out_fifo'("/home/mrk/D_project/camera_project/projects/gc0308_hyperram_hdmi/src/hdmi_core/svo_enc.v":54)
+WARN  (EX3045) : Case equality operator always evaluates to false due to comparison with 'x' or 'z'("/home/mrk/D_project/camera_project/projects/gc0308_hyperram_hdmi/src/hdmi_core/svo_enc.v":43)
+WARN  (EX3791) : Expression size 4 truncated to fit in target size 3("/home/mrk/D_project/camera_project/projects/gc0308_hyperram_hdmi/src/hdmi_core/svo_enc.v":94)
+WARN  (EX3791) : Expression size 15 truncated to fit in target size 14("/home/mrk/D_project/camera_project/projects/gc0308_hyperram_hdmi/src/hdmi_core/svo_enc.v":98)
+WARN  (EX3791) : Expression size 15 truncated to fit in target size 14("/home/mrk/D_project/camera_project/projects/gc0308_hyperram_hdmi/src/hdmi_core/svo_enc.v":100)
+WARN  (EX3791) : Expression size 4 truncated to fit in target size 3("/home/mrk/D_project/camera_project/projects/gc0308_hyperram_hdmi/src/hdmi_core/svo_enc.v":112)
+WARN  (EX3791) : Expression size 4 truncated to fit in target size 3("/home/mrk/D_project/camera_project/projects/gc0308_hyperram_hdmi/src/hdmi_core/svo_enc.v":127)
+WARN  (EX3791) : Expression size 3 truncated to fit in target size 2("/home/mrk/D_project/camera_project/projects/gc0308_hyperram_hdmi/src/hdmi_core/svo_enc.v":131)
+WARN  (EX3791) : Expression size 4 truncated to fit in target size 3("/home/mrk/D_project/camera_project/projects/gc0308_hyperram_hdmi/src/hdmi_core/svo_enc.v":132)
+WARN  (EX3791) : Expression size 3 truncated to fit in target size 2("/home/mrk/D_project/camera_project/projects/gc0308_hyperram_hdmi/src/hdmi_core/svo_enc.v":135)
+WARN  (EX3791) : Expression size 4 truncated to fit in target size 3("/home/mrk/D_project/camera_project/projects/gc0308_hyperram_hdmi/src/hdmi_core/svo_enc.v":136)
+WARN  (EX3791) : Expression size 4 truncated to fit in target size 3("/home/mrk/D_project/camera_project/projects/gc0308_hyperram_hdmi/src/hdmi_core/svo_enc.v":137)
+WARN  (EX3791) : Expression size 3 truncated to fit in target size 2("/home/mrk/D_project/camera_project/projects/gc0308_hyperram_hdmi/src/hdmi_core/svo_enc.v":157)
+WARN  (EX3791) : Expression size 3 truncated to fit in target size 2("/home/mrk/D_project/camera_project/projects/gc0308_hyperram_hdmi/src/hdmi_core/svo_enc.v":161)
+Compiling module 'svo_tmds'("/home/mrk/D_project/camera_project/projects/gc0308_hyperram_hdmi/src/hdmi_core/svo_tmds.v":17)
+Returning to VHDL mode to continue with elaboration("/home/mrk/D_project/camera_project/projects/gc0308_hyperram_hdmi/src/gc0308_hyperram_hdmi_top.vhd":387)
+NOTE  (EX0101) : Current top module is "gc0308_hyperram_hdmi_top"
+[5%] Running netlist conversion ...
+Running device independent optimization ...
+[10%] Optimizing Phase 0 completed
+[15%] Optimizing Phase 1 completed
+[25%] Optimizing Phase 2 completed
+Running inference ...
+[30%] Inferring Phase 0 completed
+[40%] Inferring Phase 1 completed
+[50%] Inferring Phase 2 completed
+[55%] Inferring Phase 3 completed
+Running technical mapping ...
+[60%] Tech-Mapping Phase 0 completed
+[65%] Tech-Mapping Phase 1 completed
+[75%] Tech-Mapping Phase 2 completed
+[80%] Tech-Mapping Phase 3 completed
+[90%] Tech-Mapping Phase 4 completed
+[95%] Generate netlist file "/home/mrk/D_project/camera_project/projects/gc0308_hyperram_hdmi/impl/gwsynthesis/gc0308_hyperram_hdmi.vg" completed
+[100%] Generate report file "/home/mrk/D_project/camera_project/projects/gc0308_hyperram_hdmi/impl/gwsynthesis/gc0308_hyperram_hdmi_syn.rpt.html" completed
+GowinSynthesis finish
