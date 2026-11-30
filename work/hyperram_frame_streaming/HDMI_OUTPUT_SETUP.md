@@ -29,7 +29,7 @@ Important:
 - Generate/add a `Gowin_CLKDIV` IP with divide mode 5 and the interface ports `clkout`, `hclkin`, and `resetn`.
 - Keep `Gowin_PLLVR` at 24 MHz input / 96 MHz output.
 - The divider reset is driven by `key2_n_i and pll120_locked`; this avoids a reset/clock startup deadlock and holds the pixel clock off until the 5x PLL is locked.
-- The design assumes `clk8` is actually 8 MHz. If the board clock is different, the PLL input/output settings must be recalculated.
+- The design assumes `clk8` is actually 8 MHz. If the board clock is different, the PLL input/output settings must be recalculated. The Tang Nano 4K's documented onboard oscillator is 27 MHz; this design follows the existing top-level `clk8` assumption, so confirm that `clk8` is your separate 8 MHz source (previously routed on your setup) rather than the onboard oscillator.
 - The Gowin HyperRAM IP's `clk_out` is specified as half of `memory_clk`; with 96 MHz memory clock, the writer/reader user domain is 48 MHz.
 
 ## Raster mode currently selected
