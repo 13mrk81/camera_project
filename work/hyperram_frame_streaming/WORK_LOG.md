@@ -135,3 +135,7 @@ Validation status:
 
 - Follow-up review: the synthetic source's capture-enable now uses the synchronized `write_done_sync_8` level rather than the raw HyperRAM-domain `write_done_reg`.
 - Follow-up clock review: `Gowin_PLLVR_1` now exposes `pll120_locked`; the divide-by-five clock IP is held in reset until KEY2 is released and the 120 MHz PLL locks. This avoids a reset/clock startup deadlock. The generated PLL IP must therefore be regenerated with its lock output enabled.
+
+- Added `sim/tb_svo_hdmi_pipeline.vhd` and `sim/README.md`. This simulation bypasses HyperRAM, PLL/CLKDIV IP, OSER10, and LVDS output primitives, and self-checks one full SVO raster plus all three parallel TMDS outputs.
+- The standalone test expects 400,000 raster tokens, 307,200 active pixels, 28,000 HSYNC-active tokens, and 3,200 VSYNC-active tokens for the current 800×500 mode.
+- GHDL is not installed in the current execution environment, so the new testbench has not been run here. The documented GHDL commands are ready for the user's local environment.
