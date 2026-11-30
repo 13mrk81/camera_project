@@ -37,7 +37,7 @@ entity Test3_24MHz_Synthetic_HyperRAM is
 
         -- Tang Nano 4K KEY1: active-low on-board pushbutton trigger.
         trigger_n_i         : in  std_logic;
-        -- FPGA -> MATLAB UART TX only; no host-to-FPGA UART data.
+        -- Diagnostic/status UART TX; RGB frame pixels are routed to HDMI.
         uart_tx_o           : out std_logic;
 
         -- Parallel 10-bit TMDS symbols; external serialization is still required.
