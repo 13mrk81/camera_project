@@ -20,15 +20,15 @@ The RTL now expects these clock IP configurations:
 
 | IP instance | Input | Output | Purpose |
 |---|---:|---:|---|
-| `Gowin_PLLVR_1` | `clk8 = 8 MHz` | `clk120 = 120 MHz` | OSER10 5x clock |
+| `Gowin_PLLVR_1` | `clk8 = 8 MHz` | `clk120 = 120 MHz` + `pll120_locked` | OSER10 5x clock |
 | `Gowin_CLKDIV` | `clk120 = 120 MHz` | `clk24 = 24 MHz` | Pixel clock, divide by 5 |
 | `Gowin_PLLVR` | `clk24 = 24 MHz` | `clk96 = 96 MHz` | HyperRAM memory clock |
 
 Important:
-- Reconfigure the existing `Gowin_PLLVR_1` IP from 24 MHz output to 120 MHz output.
+- Reconfigure the existing `Gowin_PLLVR_1` IP from 24 MHz output to 120 MHz output and expose its `lock` output as `pll120_locked`.
 - Generate/add a `Gowin_CLKDIV` IP with divide mode 5 and the interface ports `clkout`, `hclkin`, and `resetn`.
 - Keep `Gowin_PLLVR` at 24 MHz input / 96 MHz output.
-- The divider reset is driven by the global active-high/active-low reset net as shown in the RTL (`resetn => rst_n`).
+- The divider reset is driven by `key2_n_i and pll120_locked`; this avoids a reset/clock startup deadlock and holds the pixel clock off until the 5x PLL is locked.
 - The design assumes `clk8` is actually 8 MHz. If the board clock is different, the PLL input/output settings must be recalculated.
 - The Gowin HyperRAM IP's `clk_out` is specified as half of `memory_clk`; with 96 MHz memory clock, the writer/reader user domain is 48 MHz.
 
