@@ -132,3 +132,6 @@ Validation status:
 - The physical output stage uses Gowin primitives and is not GHDL-simulatable without simulation models. The parallel 10-bit TMDS symbols remain available internally for RTL simulation.
 - Current SVO raster remains custom 640x480 active, totals 800x500 at 24 MHz (60 Hz); it is not standard VESA 640x480 timing and monitor compatibility is not guaranteed.
 - Validation: source review only. No GHDL analysis/simulation, Gowin synthesis, timing analysis, or board test has been run.
+
+- Follow-up review: the synthetic source's capture-enable now uses the synchronized `write_done_sync_8` level rather than the raw HyperRAM-domain `write_done_reg`.
+- Follow-up clock review: `Gowin_PLLVR_1` now exposes `pll120_locked`; the divide-by-five clock IP is held in reset until KEY2 is released and the 120 MHz PLL locks. This avoids a reset/clock startup deadlock. The generated PLL IP must therefore be regenerated with its lock output enabled.
