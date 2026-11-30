@@ -23,8 +23,9 @@ begin
     reset <= '1';
     pwdn  <= '0';
 
-    process(finished)
+    process
     begin
+        wait on finished;
         send <= not finished;
     end process;
 
