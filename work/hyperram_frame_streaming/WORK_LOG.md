@@ -68,3 +68,17 @@ Files currently captured:
 - Camera and UART integration are explicitly out of scope for the immediate work.
 - Captured the requested behavior: trigger-started 30 FPS synthetic frames, frame-atomic drop on buffer-full, exact valid-pixel count, black fill to frame end, and continuous line-independent output FIFO operation.
 - No compile, simulation, synthesis, or hardware test has been run.
+
+
+### 2026-11-30 — Continuous readout RTL refactor
+- Replaced the line-oriented FSM in `hdl/hyperram_line_reader.vhd` with a frame-word-count-driven reader.
+- Reader reserves at least one full burst of FIFO capacity before asserting command valid. The command-valid signal is gated by the same reservation condition, so the adapter cannot accept a command prematurely.
+- Reader drains every response beat of an accepted burst. Only the required frame words are written; padding beats in the final burst are discarded.
+- Reader waits for the serializer's frame-complete acknowledgement before declaring the next frame buffer ready for reuse.
+- Replaced the line-based serializer with a continuous pixel ready/valid stream. It emits exactly `valid_pixel_count_i` RGB565-derived pixels, then black pixels through the configured frame extent. Pixel data remains stable while stalled.
+- Replaced the line-based wrapper with an asynchronous FIFO integration and bundled-data toggle CDC for the valid-pixel count and serializer completion event.
+- The wrapper now exposes a pixel stream; it does not generate HDMI timing. A downstream timing generator must provide `pixel_ready_i` and consume the pixel stream.
+- Integration contract: `frame_written_i` and `valid_pixel_count_i` are synchronous to `mem_clk`; the count must describe the frame stored at `G_BASE_ADDR`. A new frame must not be announced until `frame_ready_o` returns high.
+- HyperRAM contract remains abstract: one accepted read command must return exactly `G_BURST_WORDS` beats, with the configured address stride. This must be verified against the actual Gowin adapter/IP.
+- The legacy top-level `Test3_24MHz_Synthetic_HyperRAM.vhd` still instantiates the old UART/line-oriented wrapper interface and has not been integrated with the new pixel-stream interface. Do not treat the top-level as compile-ready after this interface change.
+- No GHDL compile, simulation, synthesis, timing, CDC, or hardware test has been run. These changes are committed RTL edits, not verified behavior.
