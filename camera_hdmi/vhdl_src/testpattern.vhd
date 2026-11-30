@@ -174,7 +174,7 @@ begin
             Color_trig_num <= (others => '0');
         elsif rising_edge(I_pxl_clk) then
             if Pout_de_dn(1) = '0' then
-                Color_trig_num <= unsigned(I_h_res(11 downto 3));
+                Color_trig_num <= resize(unsigned(I_h_res(11 downto 3)), 12);
             elsif Color_trig = '1' and Pout_de_dn(1) = '1' then
                 Color_trig_num <= Color_trig_num + resize(unsigned(I_h_res(11 downto 3)), 12);
             else
