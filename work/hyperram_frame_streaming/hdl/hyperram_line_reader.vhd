@@ -12,7 +12,7 @@ entity hyperram_line_reader is
         G_FRAME_WIDTH          : positive := 640;
         G_FRAME_HEIGHT         : positive := 480;
         G_ADDR_WIDTH           : positive := 22;
-        G_BASE_ADDR             : std_logic_vector(21 downto 0) := (others => '0');
+        G_BASE_ADDR             : std_logic_vector(G_ADDR_WIDTH - 1 downto 0) := (others => '0');
         G_BURST_WORDS          : positive := 8;
         G_BURST_ADDR_STRIDE    : positive := 16;
         G_FIFO_ADDR_BITS       : positive := 9;
