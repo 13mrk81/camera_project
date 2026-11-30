@@ -116,6 +116,7 @@ Validation status:
 - Added three parallel `svo_tmds` instances for red, green, and blue. HSYNC/VSYNC control symbols are sent on blue; red and green use control symbol 0 during blanking.
 - After the captured frame has been consumed, the top supplies continuous black active pixels to keep the raster timing and TMDS streams running.
 - Added top-level ports for the pixel clock and three 10-bit parallel TMDS symbol lanes.
+- With the current SVO porch values, the raster totals are 800x500; at 24 MHz this is 60 Hz. This is not the conventional VESA 640x480 timing of 800x525 at 25.175 MHz, so display compatibility must be checked.
 - Legacy UART telemetry plumbing remains, but the RGB frame is routed to HDMI rather than UART.
 - Validation: source integration only. GHDL analysis/simulation, Gowin synthesis, timing analysis, and board-level HDMI validation have NOT been run.
 - Interface boundary: these ports expose 10-bit parallel TMDS symbols, not serialized differential HDMI pairs. A board-specific serializer (e.g. OSER10), 5x clock, differential output buffers, and pin constraints are still required for physical HDMI output.
