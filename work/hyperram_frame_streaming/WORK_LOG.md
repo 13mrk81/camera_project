@@ -105,3 +105,17 @@ Translation notes:
 Validation status:
 - Source-level review completed against the reference Verilog and timing definitions.
 - GHDL analysis/simulation, Gowin synthesis, timing analysis, and board validation have NOT yet been run. These files must not be treated as verified hardware-ready RTL until those checks pass.
+
+
+### 2026-11-30 — Top-level HyperRAM-to-HDMI encoder integration
+- Updated `Test3_24MHz_Synthetic_HyperRAM.vhd`; it remains the top-level entity.
+- Replaced the stale line/UART readout mapping with the current continuous-frame `hyperram_line_readout` interface.
+- The readout starts once the complete synthetic frame has been written to HyperRAM. The read adapter enable is sticky, while the frame descriptor is a one-cycle event.
+- Routed RGB888 ready/valid pixels into `svo_enc`; the encoder's input-ready signal backpressures the RGB565 serializer.
+- Generated the first-pixel SOF marker from the accepted-pixel count.
+- Added three parallel `svo_tmds` instances for red, green, and blue. HSYNC/VSYNC control symbols are sent on blue; red and green use control symbol 0 during blanking.
+- After the captured frame has been consumed, the top supplies continuous black active pixels to keep the raster timing and TMDS streams running.
+- Added top-level ports for the pixel clock and three 10-bit parallel TMDS symbol lanes.
+- Legacy UART telemetry plumbing remains, but the RGB frame is routed to HDMI rather than UART.
+- Validation: source integration only. GHDL analysis/simulation, Gowin synthesis, timing analysis, and board-level HDMI validation have NOT been run.
+- Interface boundary: these ports expose 10-bit parallel TMDS symbols, not serialized differential HDMI pairs. A board-specific serializer (e.g. OSER10), 5x clock, differential output buffers, and pin constraints are still required for physical HDMI output.
