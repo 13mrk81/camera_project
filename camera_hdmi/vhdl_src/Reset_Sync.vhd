@@ -20,7 +20,7 @@ begin
         if ext_reset = '0' then
             reset_cnt <= (others => '0');
         elsif rising_edge(clk) then
-            if resetn = '0' then
+            if reset_cnt /= "1111" then
                 reset_cnt <= reset_cnt + 1;
             else
                 reset_cnt <= reset_cnt;
