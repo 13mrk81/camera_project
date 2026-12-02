@@ -60,6 +60,10 @@ architecture rtl of gc0308_live_hdmi_top is
     signal source_rst_n, memory_rst_n, pixel_rst_n, phy_reset : std_logic;
     signal ctrl_rst_n, camera_ready, capture_allow, camera_fault : std_logic;
     signal camera_fault_pixel : std_logic_vector(1 downto 0) := "00";
+    signal camera_code, code_meta, code_pixel : std_logic_vector(2 downto 0) := "000";
+    signal ready_pixel, calibrated_pixel : std_logic_vector(1 downto 0) := "00";
+    signal diagnostic_rgb, output_rgb : std_logic_vector(23 downto 0);
+    signal displayed_once : std_logic := '0';
     signal dvp_vsync, dvp_href : std_logic;
     signal dvp_data : std_logic_vector(7 downto 0);
 
@@ -75,6 +79,7 @@ architecture rtl of gc0308_live_hdmi_top is
     signal source_fault_pixel, memory_fault_pixel : std_logic_vector(1 downto 0) := "00";
     signal shown_frames : unsigned(7 downto 0);
     attribute async_reg : string;
+    attribute async_reg of code_meta, code_pixel, ready_pixel, calibrated_pixel : signal is "true";
     attribute async_reg of source_fault_pixel, memory_fault_pixel, camera_fault_pixel : signal is "true";
 begin
     board_enable <= key2_n and video_lock;
@@ -99,7 +104,7 @@ begin
             clk => clk24, rst_n => ctrl_rst_n, cam_vsync => cam_vsync,
             cam_href => cam_href, cam_scl => cam_scl, cam_sda => cam_sda,
             ready_o => camera_ready, fault_o => camera_fault,
-            fault_code_o => open, frame_ticks_o => open
+            fault_code_o => camera_code, frame_ticks_o => open
         );
 
     -- Keep all three source-synchronous inputs aligned through the same
@@ -139,13 +144,37 @@ begin
             data_mask => x"0"
         );
 
+    -- Display a startup/diagnostic color until the first complete replay.
+    -- The SCCB code is stable once its separately synchronized fault is set.
+    output_rgb <= video_rgb when displayed_once = '1' else diagnostic_rgb;
+    process(camera_fault_pixel, code_pixel, ready_pixel, calibrated_pixel,
+            source_fault_pixel, memory_fault_pixel, video_fault)
+    begin
+        diagnostic_rgb <= x"303030";
+        if camera_fault_pixel(1) = '1' then
+            case code_pixel is
+                when "001" => diagnostic_rgb <= x"FF0000"; -- SCCB / ACK
+                when "010" => diagnostic_rgb <= x"FF8000"; -- identity / register readback
+                when "011" => diagnostic_rgb <= x"FF00FF"; -- missing sync
+                when "100" => diagnostic_rgb <= x"0000FF"; -- cadence
+                when others => diagnostic_rgb <= x"FFFFFF";
+            end case;
+        elsif source_fault_pixel(1) = '1' or memory_fault_pixel(1) = '1'
+              or video_fault = '1' then
+            diagnostic_rgb <= x"FFFF00";
+        elsif ready_pixel(1) = '1' and calibrated_pixel(1) = '0' then
+            diagnostic_rgb <= x"008000";
+        elsif ready_pixel(1) = '1' then
+            diagnostic_rgb <= x"00FFFF";
+        end if;
+    end process;
     tmds_control <= video_vs & video_hs;
     u_blue : entity work.svo_tmds
-        port map (pixel_clk, pixel_rst_n, video_de, tmds_control, video_rgb(7 downto 0), symbol_blue);
+        port map (pixel_clk, pixel_rst_n, video_de, tmds_control, output_rgb(7 downto 0), symbol_blue);
     u_green : entity work.svo_tmds
-        port map (pixel_clk, pixel_rst_n, video_de, "00", video_rgb(15 downto 8), symbol_green);
+        port map (pixel_clk, pixel_rst_n, video_de, "00", output_rgb(15 downto 8), symbol_green);
     u_red : entity work.svo_tmds
-        port map (pixel_clk, pixel_rst_n, video_de, "00", video_rgb(23 downto 16), symbol_red);
+        port map (pixel_clk, pixel_rst_n, video_de, "00", output_rgb(23 downto 16), symbol_red);
 
     phy_reset <= not pixel_rst_n;
     u_hdmi : hdmi_phy
@@ -158,10 +187,22 @@ begin
             source_fault_pixel <= "00";
             memory_fault_pixel <= "00";
             camera_fault_pixel <= "00";
+            code_meta <= "000";
+            code_pixel <= "000";
+            ready_pixel <= "00";
+            calibrated_pixel <= "00";
+            displayed_once <= '0';
         elsif rising_edge(pixel_clk) then
             source_fault_pixel <= source_fault_pixel(0) & source_fault;
             memory_fault_pixel <= memory_fault_pixel(0) & memory_fault;
             camera_fault_pixel <= camera_fault_pixel(0) & camera_fault;
+            code_meta <= camera_code;
+            code_pixel <= code_meta;
+            ready_pixel <= ready_pixel(0) & camera_ready;
+            calibrated_pixel <= calibrated_pixel(0) & init_calib;
+            if shown_frames /= 0 then
+                displayed_once <= '1';
+            end if;
         end if;
     end process;
 
