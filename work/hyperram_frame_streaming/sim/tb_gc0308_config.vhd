@@ -9,7 +9,8 @@ entity tb_gc0308_config is
         G_INJECT_ERRORS : boolean := false;
         G_NO_SYNC : boolean := false;
         G_FULL_REFERENCE : boolean := false;
-        G_BAD_CADENCE : boolean := false
+        G_BAD_CADENCE : boolean := false;
+        G_DIRECT : boolean := false
     );
 end entity;
 
@@ -42,7 +43,7 @@ begin
     sda <= slave_sda;
 
     u_config : entity work.gc0308_config
-        generic map (G_XCLK_HZ => C_REF_HZ, G_START_MS => 1)
+        generic map (G_XCLK_HZ => C_REF_HZ, G_START_MS => 1, G_TUNE_CADENCE => not G_DIRECT)
         port map (clk, rst_n, vsync, href, scl, sda, ready, fault, fault_code, frame_ticks);
 
     -- Register-addressed SCCB model. All real bus bits, ACKs, repeated starts
@@ -171,7 +172,7 @@ begin
     process
         variable final_hblank, final_vblank : natural;
     begin
-        if G_BAD_ID or G_NO_SYNC or G_BAD_CADENCE then
+        if G_BAD_ID or (not G_DIRECT and (G_NO_SYNC or G_BAD_CADENCE)) then
             wait until fault = '1';
             assert ready = '0' severity failure;
             if G_BAD_ID then
@@ -192,18 +193,27 @@ begin
                             to_integer(unsigned(p0(16#01#)));
             final_vblank := to_integer(unsigned(p0(16#0F#)(7 downto 4))) * 256 +
                             to_integer(unsigned(p0(16#02#)));
-            assert final_hblank = (1600 / G_ROW_SCALE) - 694 and final_vblank = 12
-                report "Wrong measured blanking profile" severity failure;
+            if G_DIRECT then
+                assert final_hblank = 906 and final_vblank = 12 and checked_timing_reads = 3
+                    report "Wrong fixed blanking profile" severity failure;
+            else
+                assert final_hblank = (1600 / G_ROW_SCALE) - 694 and final_vblank = 12
+                    report "Wrong measured blanking profile" severity failure;
+                assert frame_ticks = C_REF_HZ / 30 and checked_timing_reads = 9 severity failure;
+            end if;
             assert p0(16#24#) = x"A6" and p0(16#26#) = x"33" and p0(16#D2#) = x"10"
                 report "Incorrect RGB565, sync or exposure mode" severity failure;
-            assert frame_ticks = C_REF_HZ / 30 and checked_timing_reads = 6 severity failure;
             if G_INJECT_ERRORS then
                 assert detected_resets = 2 severity failure;
             else
                 assert detected_resets = 1 severity failure;
             end if;
-            report "PASS: SCCB readback and 30 fps timing for row scale " &
-                integer'image(G_ROW_SCALE) & ", after " & integer'image(detected_resets) & " sensor reset(s)";
+            if G_DIRECT then
+                report "PASS: direct capture enabled after SCCB and timing readback";
+            else
+                report "PASS: SCCB readback and 30 fps timing for row scale " &
+                    integer'image(G_ROW_SCALE) & ", after " & integer'image(detected_resets) & " sensor reset(s)";
+            end if;
         end if;
         running <= false;
         wait;

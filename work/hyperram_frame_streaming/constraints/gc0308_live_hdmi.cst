@@ -16,7 +16,7 @@ IO_PORT "tmds_data_p[1]" PULL_MODE=NONE;
 IO_LOC "tmds_data_p[2]" 35,34;
 IO_PORT "tmds_data_p[2]" PULL_MODE=NONE;
 
-// Camera mapping follows the existing GC0308 harness and Sipeed net labels.
+// P3 FFC adapter. Connector D0..D7 connect to board PIXDATA2..9.
 IO_LOC "cam_xclk" 33;
 IO_PORT "cam_xclk" IO_TYPE=LVCMOS25 PULL_MODE=NONE DRIVE=8;
 IO_LOC "cam_scl" 44;
@@ -29,19 +29,19 @@ IO_LOC "cam_href" 42;
 IO_PORT "cam_href" IO_TYPE=LVCMOS33 PULL_MODE=NONE;
 IO_LOC "cam_pclk" 41;
 IO_PORT "cam_pclk" IO_TYPE=LVCMOS33 PULL_MODE=NONE;
-IO_LOC "cam_data[0]" 22;
+IO_LOC "cam_data[0]" 17;
 IO_PORT "cam_data[0]" IO_TYPE=LVCMOS18 PULL_MODE=NONE;
-IO_LOC "cam_data[1]" 21;
+IO_LOC "cam_data[1]" 19;
 IO_PORT "cam_data[1]" IO_TYPE=LVCMOS18 PULL_MODE=NONE;
-IO_LOC "cam_data[2]" 17;
+IO_LOC "cam_data[2]" 20;
 IO_PORT "cam_data[2]" IO_TYPE=LVCMOS18 PULL_MODE=NONE;
-IO_LOC "cam_data[3]" 19;
+IO_LOC "cam_data[3]" 18;
 IO_PORT "cam_data[3]" IO_TYPE=LVCMOS18 PULL_MODE=NONE;
-IO_LOC "cam_data[4]" 20;
+IO_LOC "cam_data[4]" 16;
 IO_PORT "cam_data[4]" IO_TYPE=LVCMOS18 PULL_MODE=NONE;
-IO_LOC "cam_data[5]" 18;
+IO_LOC "cam_data[5]" 23;
 IO_PORT "cam_data[5]" IO_TYPE=LVCMOS18 PULL_MODE=NONE;
-IO_LOC "cam_data[6]" 16;
-IO_PORT "cam_data[6]" IO_TYPE=LVCMOS18 PULL_MODE=NONE;
-IO_LOC "cam_data[7]" 23;
-IO_PORT "cam_data[7]" IO_TYPE=LVCMOS18 PULL_MODE=NONE;
+IO_LOC "cam_data[6]" 39;
+IO_PORT "cam_data[6]" IO_TYPE=LVCMOS33 PULL_MODE=NONE;
+IO_LOC "cam_data[7]" 40;
+IO_PORT "cam_data[7]" IO_TYPE=LVCMOS33 PULL_MODE=NONE;

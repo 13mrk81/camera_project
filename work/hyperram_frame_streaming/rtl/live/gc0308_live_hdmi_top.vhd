@@ -95,6 +95,7 @@ begin
     -- samples only the PCLK physically returned by the sensor.
     cam_xclk <= clk24;
     u_camera : entity work.gc0308_config
+        generic map (G_TUNE_CADENCE => false)
         port map (
             clk => clk24, rst_n => ctrl_rst_n, cam_vsync => cam_vsync,
             cam_href => cam_href, cam_scl => cam_scl, cam_sda => cam_sda,

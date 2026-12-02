@@ -93,7 +93,7 @@ package gc0308_profile is
 
     -- Entries are stable and mode-defining. Dynamic AWB gains are left alone.
     constant C_MODE_READBACK : reg_table_t := (
-        (x"00", x"9B"),
+        (x"00", x"9B"), (x"01", x"6A"), (x"02", x"0C"), (x"0F", x"00"),
         (x"05", x"00"), (x"06", x"00"), (x"07", x"00"), (x"08", x"00"),
         (x"09", x"01"), (x"0A", x"E8"), (x"0B", x"02"), (x"0C", x"88"),
         (x"0D", x"02"), (x"0E", x"02"), (x"12", x"2A"), (x"13", x"00"),

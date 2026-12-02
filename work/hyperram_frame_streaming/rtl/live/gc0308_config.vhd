@@ -9,7 +9,8 @@ use work.gc0308_profile.all;
 entity gc0308_config is
     generic (
         G_XCLK_HZ  : positive := 24_000_000;
-        G_START_MS : positive := 10
+        G_START_MS : positive := 10;
+        G_TUNE_CADENCE : boolean := true
     );
     port (
         clk, rst_n           : in    std_logic;
@@ -109,10 +110,25 @@ begin
             when INIT_WRITES =>
                 bus_address <= C_INIT_TABLE(index).addr;
                 bus_write <= C_INIT_TABLE(index).data;
+                -- Override the page-zero timing values for the fixed profile.
+                if not G_TUNE_CADENCE then
+                    if C_INIT_TABLE(index).addr = x"01" and C_INIT_TABLE(index).data = x"6A" then
+                        bus_write <= x"8A";
+                    elsif C_INIT_TABLE(index).addr = x"0F" and C_INIT_TABLE(index).data = x"00" then
+                        bus_write <= x"03";
+                    end if;
+                end if;
             when VERIFY_MODE =>
                 bus_read <= '1';
                 bus_address <= C_MODE_READBACK(index).addr;
                 bus_expected <= C_MODE_READBACK(index).data;
+                if not G_TUNE_CADENCE then
+                    case C_MODE_READBACK(index).addr is
+                        when x"01" => bus_expected <= x"8A";
+                        when x"0F" => bus_expected <= x"03";
+                        when others => null;
+                    end case;
+                end if;
             when WRITE_TIMING | VERIFY_TIMING =>
                 case index is
                     when 0 =>
@@ -197,7 +213,15 @@ begin
                                 end if;
                             when VERIFY_MODE =>
                                 if index = C_MODE_READBACK'length - 1 then
-                                    index <= 0; stable_frames <= 0; state <= WAIT_PREVIEW;
+                                    index <= 0;
+                                    stable_frames <= 0;
+                                    if G_TUNE_CADENCE then
+                                        state <= WAIT_PREVIEW;
+                                    else
+                                        fault_code <= "000";
+                                        ticks <= 0;
+                                        state <= RUNNING;
+                                    end if;
                                 end if;
                             when WRITE_TIMING =>
                                 if index = 2 then index <= 0; state <= VERIFY_TIMING; end if;
@@ -293,7 +317,7 @@ begin
                                 end if;
                             elsif state = CHECK_PERIOD then
                                 fault_code <= "100"; stage_timer <= 0; state <= RETRY_WAIT;
-                            else
+                            elsif G_TUNE_CADENCE then
                                 fault_code <= "100";
                             end if;
                         elsif ticks < C_WATCHDOG then
