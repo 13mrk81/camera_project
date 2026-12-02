@@ -5,6 +5,10 @@ use ieee.numeric_std.all;
 -- Board-independent path. The ports at each end are the GC0308 DVP and the
 -- unchanged Gowin HyperRAM user interface; HDMI timing runs in pixel_clk.
 entity camera_hdmi_pipeline is
+    generic (
+        G_INPUT_FIFO_BITS : positive := 10;
+        G_REQUIRE_COMPLETE : boolean := false
+    );
     port (
         source_clk, mem_clk, pixel_clk : in  std_logic;
         source_rst_n, mem_rst_n, pixel_rst_n : in std_logic;
@@ -28,15 +32,15 @@ entity camera_hdmi_pipeline is
 end entity;
 
 architecture rtl of camera_hdmi_pipeline is
-    constant C_IN_FIFO_BITS  : positive := 10;
     constant C_OUT_FIFO_BITS : positive := 9;
     constant C_PREFILL_WORDS : positive := 256;
     subtype word_t is std_logic_vector(31 downto 0);
     subtype address_t is std_logic_vector(21 downto 0);
 
     signal capture_enabled, capture_enable_meta, capture_enable_sync : std_logic := '0';
-    signal capture_start, capture_end, capture_skipped, overflow, malformed : std_logic;
+    signal capture_start, capture_end, capture_bad, capture_skipped, overflow, malformed : std_logic;
     signal capture_start_mem, capture_end_mem, replay_done_mem : std_logic;
+    signal good_end, good_end_mem, bad_end_mem : std_logic;
     signal prepare, prepare_mem : std_logic;
 
     signal input_write, input_full, input_read, input_valid, input_empty : std_logic;
@@ -45,7 +49,7 @@ architecture rtl of camera_hdmi_pipeline is
     signal output_word, output_data : word_t;
     signal output_wr_level, output_rd_level : unsigned(C_OUT_FIFO_BITS downto 0);
 
-    signal writer_start, writer_done, writer_truncated, writer_request, writer_ready : std_logic;
+    signal writer_start, writer_done, writer_truncated, writer_rejected, writer_request, writer_ready : std_logic;
     signal reader_start, reader_request, reader_ready, reader_data_valid, reader_error : std_logic;
     signal writer_base, reader_base, writer_address, reader_address : address_t;
     signal writer_burst : std_logic_vector(255 downto 0);
@@ -100,12 +104,12 @@ begin
             pclk => source_clk, rst_n => source_rst_n, enable_i => capture_enable_sync,
             vsync_i => dvp_vsync_i, href_i => dvp_href_i, data_i => dvp_data_i,
             fifo_full_i => input_full, fifo_write_o => input_write, fifo_data_o => input_word,
-            frame_start_o => capture_start, frame_end_o => capture_end,
+            frame_start_o => capture_start, frame_end_o => capture_end, frame_bad_o => capture_bad,
             frame_skipped_o => capture_skipped, overflow_o => overflow, malformed_o => malformed
         );
 
     u_input_fifo : entity work.async_fifo_32
-        generic map (G_ADDR_BITS => C_IN_FIFO_BITS)
+        generic map (G_ADDR_BITS => G_INPUT_FIFO_BITS)
         port map (
             wr_clk => source_clk, wr_rst_n => source_rst_n, wr_en_i => input_write,
             wr_data_i => input_word, wr_full_o => input_full, wr_level_o => open,
@@ -118,8 +122,20 @@ begin
         port map (source_clk, source_rst_n, capture_start, mem_clk, mem_rst_n, capture_start_mem);
     -- The last FIFO word is written before the end event. Its Gray pointer
     -- settles before this pulse, whose crossing is two destination edges longer.
-    u_capture_end : entity work.pulse_toggle_cdc
-        port map (source_clk, source_rst_n, capture_end, mem_clk, mem_rst_n, capture_end_mem);
+    complete_camera_frames : if G_REQUIRE_COMPLETE generate
+        good_end <= capture_end and not capture_bad;
+        u_good_end : entity work.pulse_toggle_cdc
+            port map (source_clk, source_rst_n, good_end, mem_clk, mem_rst_n, good_end_mem);
+        u_bad_end : entity work.pulse_toggle_cdc
+            port map (source_clk, source_rst_n, capture_bad, mem_clk, mem_rst_n, bad_end_mem);
+        capture_end_mem <= good_end_mem or bad_end_mem;
+    end generate;
+
+    padded_test_frames : if not G_REQUIRE_COMPLETE generate
+        u_capture_end : entity work.pulse_toggle_cdc
+            port map (source_clk, source_rst_n, capture_end, mem_clk, mem_rst_n, capture_end_mem);
+        bad_end_mem <= '0';
+    end generate;
     u_replay_done : entity work.pulse_toggle_cdc
         port map (pixel_clk, pixel_rst_n, stream_done, mem_clk, mem_rst_n, replay_done_mem);
 
@@ -129,20 +145,21 @@ begin
     u_slots : entity work.frame_slot_controller
         port map (
             clk => mem_clk, rst_n => mem_rst_n, capture_start_i => capture_start_mem,
-            writer_done_i => writer_done, replay_done_i => replay_done_mem, prepare_i => prepare_mem,
+            writer_done_i => writer_done, writer_rejected_i => writer_rejected, replay_done_i => replay_done_mem, prepare_i => prepare_mem,
             capture_enable_o => capture_enabled, writer_start_o => writer_start,
             writer_base_o => writer_base, reader_start_o => reader_start,
             reader_base_o => reader_base, fault_o => slot_error
         );
 
     u_writer : entity work.hyperram_frame_writer
+        generic map (G_REQUIRE_COMPLETE => G_REQUIRE_COMPLETE)
         port map (
             clk => mem_clk, rst_n => mem_rst_n, start_i => writer_start, base_i => writer_base,
-            capture_end_i => capture_end_mem, fifo_empty_i => input_empty,
+            capture_end_i => capture_end_mem, capture_bad_i => bad_end_mem, fifo_empty_i => input_empty,
             fifo_data_i => input_data, fifo_valid_i => input_valid, fifo_read_o => input_read,
             request_o => writer_request, request_ready_i => writer_ready, address_o => writer_address,
             burst_o => writer_burst, arb_busy_i => arb_busy, frame_done_o => writer_done,
-            truncated_o => writer_truncated
+            truncated_o => writer_truncated, frame_rejected_o => writer_rejected
         );
 
     process(mem_clk, mem_rst_n)
@@ -151,10 +168,10 @@ begin
             written_frames <= (others => '0');
             padded_frame <= '0';
         elsif rising_edge(mem_clk) then
-            if writer_done = '1' then
+            if writer_done = '1' and writer_rejected = '0' then
                 written_frames <= written_frames + 1;
             end if;
-            if writer_truncated = '1' then
+            if writer_truncated = '1' or writer_rejected = '1' then
                 padded_frame <= '1';
             end if;
         end if;

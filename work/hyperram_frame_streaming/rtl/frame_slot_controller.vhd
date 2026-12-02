@@ -14,6 +14,7 @@ entity frame_slot_controller is
         clk, rst_n           : in  std_logic;
         capture_start_i      : in  std_logic;
         writer_done_i        : in  std_logic;
+        writer_rejected_i    : in  std_logic;
         replay_done_i        : in  std_logic;
         prepare_i            : in  std_logic;
         capture_enable_o     : out std_logic;
@@ -80,8 +81,12 @@ begin
 
             if writer_done_i = '1' then
                 if slots(next_write) = WRITING then
-                    slots(next_write) <= READY;
-                    next_write <= (next_write + 1) mod G_SLOTS;
+                    if writer_rejected_i = '1' then
+                        slots(next_write) <= FREE;
+                    else
+                        slots(next_write) <= READY;
+                        next_write <= (next_write + 1) mod G_SLOTS;
+                    end if;
                 else
                     fault_o <= '1';
                 end if;

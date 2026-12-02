@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE gowin-fpga-project>
+<Project>
+    <Template>FPGA</Template>
+    <Version>5</Version>
+    <Device name="GW1NSR-4C" pn="GW1NSR-LV4CQN48PC6/I5">gw1nsr4c-000</Device>
+    <FileList>
+        <File path="rtl/video_pll.v" type="file.verilog" enable="1"/>
+        <File path="rtl/hyperram_pll.v" type="file.verilog" enable="1"/>
+        <File path="rtl/Gowin_CLKDIV.v" type="file.verilog" enable="1"/>
+        <File path="rtl/hdmi_phy.v" type="file.verilog" enable="1"/>
+        <File path="rtl/reset_release.vhd" type="file.vhdl" enable="1"/>
+        <File path="rtl/gc0308_dvp_capture.vhd" type="file.vhdl" enable="1"/>
+        <File path="rtl/async_fifo_32.vhd" type="file.vhdl" enable="1"/>
+        <File path="rtl/pulse_toggle_cdc.vhd" type="file.vhdl" enable="1"/>
+        <File path="rtl/frame_slot_controller.vhd" type="file.vhdl" enable="1"/>
+        <File path="rtl/hyperram_frame_writer.vhd" type="file.vhdl" enable="1"/>
+        <File path="rtl/hyperram_frame_reader.vhd" type="file.vhdl" enable="1"/>
+        <File path="rtl/hyperram_burst_arbiter.vhd" type="file.vhdl" enable="1"/>
+        <File path="rtl/rgb565_fifo_stream.vhd" type="file.vhdl" enable="1"/>
+        <File path="rtl/hdmi_vga_raster.vhd" type="file.vhdl" enable="1"/>
+        <File path="rtl/camera_hdmi_pipeline.vhd" type="file.vhdl" enable="1"/>
+        <File path="hdl/svo_tmds.vhd" type="file.vhdl" enable="1"/>
+        <File path="rtl/hyperram/hyperram_memory_interface.vhd" type="file.vhdl" enable="1"/>
+        <File path="rtl/live/i2c_master_nack.vhd" type="file.vhdl" enable="1"/>
+        <File path="rtl/live/gc0308_profile.vhd" type="file.vhdl" enable="1"/>
+        <File path="rtl/live/gc0308_config.vhd" type="file.vhdl" enable="1"/>
+        <File path="rtl/live/gc0308_live_hdmi_top.vhd" type="file.vhdl" enable="1"/>
+        <File path="constraints/gc0308_live_hdmi.cst" type="file.cst" enable="1"/>
+        <File path="constraints/gc0308_live_hdmi.sdc" type="file.sdc" enable="1"/>
+    </FileList>
+</Project>

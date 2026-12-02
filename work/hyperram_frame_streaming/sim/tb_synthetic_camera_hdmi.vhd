@@ -6,7 +6,9 @@ entity tb_synthetic_camera_hdmi is
     generic (
         G_START_DELAY_US : positive := 80;
         G_RUN_FRAMES  : positive := 12;
-        G_READ_DELAY  : natural := 9
+        G_READ_DELAY  : natural := 9;
+        G_FAST_DVP : boolean := false;
+        G_LIVE_MODE : boolean := false
     );
 end entity;
 
@@ -17,7 +19,19 @@ architecture test of tb_synthetic_camera_hdmi is
     constant C_WORDS : positive := C_WIDTH * C_HEIGHT / 2;
     constant C_BURSTS : positive := C_WORDS / 8;
     constant C_SLOTS : positive := 4;
-    constant C_FRAME_PERIOD : positive := 800000;
+    function dvp_scale return positive is
+    begin
+        if G_FAST_DVP then return 2; else return 1; end if;
+    end function;
+
+    function fifo_address_bits return positive is
+    begin
+        if G_LIVE_MODE then return 11; else return 10; end if;
+    end function;
+
+    constant C_FRAME_PERIOD : positive := 800000 * dvp_scale;
+    constant C_HALF_DVP_PERIOD : time := 20832 ps / dvp_scale;
+    constant C_LINE_CLOCKS : positive := 1600 * dvp_scale;
 
     signal running : boolean := true;
     signal source_clk, mem_clk, pix_clk : std_logic := '0';
@@ -78,7 +92,7 @@ architecture test of tb_synthetic_camera_hdmi is
 begin
     -- Exact 24:48:25.2 frequency ratios at picosecond precision. Start the
     -- domains at unrelated phases to exercise the CDCs.
-    source_clk <= not source_clk after 20832 ps when running else '0';
+    source_clk <= not source_clk after C_HALF_DVP_PERIOD when running else '0';
     mem_clk <= not mem_clk after 10416 ps when running else '0';
     pix_clk <= not pix_clk after 19840 ps when running else '0';
     pixel_rst_n <= '1' after 235 ns;
@@ -94,8 +108,10 @@ begin
     end process;
 
     u_pattern : entity work.gc0308_test_pattern
+        generic map (G_LINE_CLOCKS => C_LINE_CLOCKS)
         port map (source_clk, source_run, vsync, href, dvp_byte, new_pattern);
     u_pipeline : entity work.camera_hdmi_pipeline
+        generic map (G_INPUT_FIFO_BITS => fifo_address_bits, G_REQUIRE_COMPLETE => G_LIVE_MODE)
         port map (
             source_clk, mem_clk, pix_clk, source_rst_n, memory_rst_n, pixel_rst_n,
             vsync, href, dvp_byte, enable, address, cmd, cmd_en, wr_word, rd_word, rd_valid,

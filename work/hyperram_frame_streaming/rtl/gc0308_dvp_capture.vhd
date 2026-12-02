@@ -19,6 +19,7 @@ entity gc0308_dvp_capture is
         fifo_data_o     : out std_logic_vector(31 downto 0);
         frame_start_o   : out std_logic;
         frame_end_o     : out std_logic;
+        frame_bad_o     : out std_logic;
         frame_skipped_o : out std_logic;
         overflow_o      : out std_logic;
         malformed_o     : out std_logic
@@ -28,7 +29,7 @@ end entity;
 architecture rtl of gc0308_dvp_capture is
     constant C_LINE_BYTES : positive := G_WIDTH * 2;
     signal previous_vsync, previous_href : std_logic := '0';
-    signal active, storing : std_logic := '0';
+    signal active, storing, saw_inactive : std_logic := '0';
     signal line_bytes : natural range 0 to C_LINE_BYTES := 0;
     signal lines      : natural range 0 to G_HEIGHT := 0;
     signal byte_phase : natural range 0 to 3 := 0;
@@ -48,12 +49,14 @@ begin
             previous_href <= '0';
             active <= '0';
             storing <= '0';
+            saw_inactive <= '0';
             line_bytes <= 0;
             lines <= 0;
             byte_phase <= 0;
             prefix <= (others => '0');
             frame_start_o <= '0';
             frame_end_o <= '0';
+            frame_bad_o <= '0';
             frame_skipped_o <= '0';
             overflow_o <= '0';
             malformed_o <= '0';
@@ -62,18 +65,23 @@ begin
             previous_href <= href_i;
             frame_start_o <= '0';
             frame_end_o <= '0';
+            frame_bad_o <= '0';
             frame_skipped_o <= '0';
 
             if vsync_i = '0' then
+                saw_inactive <= '1';
                 if active = '1' then
                     frame_end_o <= '1';
                     if lines /= G_HEIGHT or previous_href = '1' then
                         malformed_o <= '1';
+                        frame_bad_o <= '1';
+                    elsif storing = '0' then
+                        frame_bad_o <= '1';
                     end if;
                 end if;
                 active <= '0';
                 storing <= '0';
-            elsif previous_vsync = '0' then
+            elsif previous_vsync = '0' and saw_inactive = '1' then
                 if enable_i = '1' then
                     active <= '1';
                     storing <= not href_i;

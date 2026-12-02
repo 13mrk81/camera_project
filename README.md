@@ -25,6 +25,12 @@ The main hardware project is in `gowin_cameradrive/`. Open `gowin_cameradrive/HY
 
 The project includes the camera capture path, RGB565 packing, asynchronous FIFO, HyperRAM interface IP, line readout logic, clock-generation IP, and timing/pin constraint files. Generated implementation outputs may need regeneration after source, device, constraint, or Gowin EDA version changes.
 
+## Live GC0308 HDMI project
+
+The live Tang Nano 4K project configures and verifies the GC0308 before
+streaming VGA RGB565 through HyperRAM. See the [build and wiring guide](work/hyperram_frame_streaming/GC0308_LIVE.md)
+and download the [standalone release ZIP](archives/tang_nano_4k_gc0308_live_hdmi.zip).
+
 ## Synthetic camera HDMI project
 
 The Tang Nano 4K build that streams 30 fps synthetic GC0308 video through HyperRAM
