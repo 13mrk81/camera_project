@@ -37,6 +37,8 @@ architecture rtl of gc0308_dvp_capture is
 begin
     assert G_WIDTH mod 2 = 0 severity failure;
 
+    -- GC0308 gives the high byte of each RGB565 pixel first. Keep
+    -- wire order: [31:16] is the left pixel, [15:0] is the right pixel.
     fifo_data_o <= prefix & data_i;
     fifo_write_o <= '1' when active = '1' and storing = '1' and vsync_i = '1'
         and href_i = '1' and lines < G_HEIGHT and line_bytes < C_LINE_BYTES

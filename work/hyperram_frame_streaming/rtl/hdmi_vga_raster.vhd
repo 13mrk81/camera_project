@@ -4,6 +4,9 @@ use ieee.std_logic_1164.all;
 -- VGA/DVI timing for a 25.2 MHz pixel clock. The raster runs during memory
 -- initialization and recovery, so pixel starvation cannot disturb HDMI sync.
 entity hdmi_vga_raster is
+    generic (
+        G_BACKGROUND_RGB : std_logic_vector(23 downto 0) := x"000000"
+    );
     port (
         clk, rst_n       : in  std_logic;
         pixel_i          : in  std_logic_vector(23 downto 0);
@@ -15,7 +18,8 @@ entity hdmi_vga_raster is
         de_o, hs_o, vs_o  : out std_logic;
         prepare_o        : out std_logic;
         frame_shown_o    : out std_logic;
-        underflow_o      : out std_logic
+        underflow_o      : out std_logic;
+        stream_rst_n_i   : in  std_logic := '1'
     );
 end entity;
 
@@ -38,9 +42,11 @@ begin
     de_o <= active;
     hs_o <= '0' when x >= 656 and x < 752 else '1';
     vs_o <= '0' when y >= 490 and y < 492 else '1';
-    rgb_o <= pixel_i when active = '1' and show_frame = '1' and pixel_valid_i = '1'
+    rgb_o <= pixel_i when active = '1' and stream_rst_n_i = '1'
+                 and show_frame = '1' and pixel_valid_i = '1'
+             else G_BACKGROUND_RGB when active = '1'
              else (others => '0');
-    pixel_ready_o <= (active and show_frame) or discard_frame;
+    pixel_ready_o <= stream_rst_n_i and ((active and show_frame) or discard_frame);
 
     process(clk, rst_n)
     begin
@@ -64,7 +70,11 @@ begin
                 x <= x + 1;
             end if;
 
-            if last_blank = '1' then
+            if stream_rst_n_i = '0' then
+                show_frame <= '0';
+                discard_frame <= '0';
+                underflow_o <= '0';
+            elsif last_blank = '1' then
                 show_frame <= pixel_valid_i and pixel_first_i and not discard_frame;
             elsif active = '1' and show_frame = '1' then
                 if pixel_valid_i = '0' then

@@ -33,7 +33,7 @@ set_false_path -hold -from [get_ports {cam_vsync cam_href}] -to [get_regs {u_cam
 
 # These are the asynchronous assertion pins of the reset synchronizers.
 # Release to the functional registers is timed from each local clock.
-set_false_path -to [get_pins {u_memory_reset/stages_*/CLEAR u_source_reset/stages_*/CLEAR u_video_reset/stages_*/CLEAR}]
+set_false_path -to [get_pins {u_memory_reset/stages_*/CLEAR u_source_reset/stages_*/CLEAR u_video_reset/stages_*/CLEAR u_replay_reset/stages_*/CLEAR}]
 
 set_false_path -to [get_pins {u_divide_pixel/clkdiv_inst/RESETN}]
 

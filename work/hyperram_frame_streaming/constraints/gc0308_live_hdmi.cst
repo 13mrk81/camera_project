@@ -46,3 +46,5 @@ IO_LOC "cam_data[6]" 39;
 IO_PORT "cam_data[6]" IO_TYPE=LVCMOS33 PULL_MODE=NONE;
 IO_LOC "cam_data[7]" 40;
 IO_PORT "cam_data[7]" IO_TYPE=LVCMOS33 PULL_MODE=NONE;
+INS_LOC "u_video_reset/stages_1_s0" R12C19[1][B];
+INS_LOC "u_board_reset/stages_1_s0" R11C8[2][B];

@@ -54,9 +54,9 @@ architecture rtl of gc0308_live_hdmi_top is
     end component;
 
     signal clk126, clk96, clk24, pixel_clk, user_clk : std_logic;
-    signal board_enable, board_run, video_lock, memory_lock : std_logic;
-    signal clocks_ready, memory_ready : std_logic;
-    signal source_rst_n, memory_rst_n, pixel_rst_n, phy_reset : std_logic;
+    signal session_enable, session_run, video_lock, memory_lock : std_logic;
+    signal memory_ready : std_logic;
+    signal source_rst_n, memory_rst_n, pixel_rst_n, replay_rst_n, phy_reset : std_logic;
     signal ctrl_rst_n, camera_ready, capture_allow : std_logic;
     signal dvp_vsync, dvp_href : std_logic;
     signal dvp_data : std_logic_vector(7 downto 0);
@@ -70,19 +70,21 @@ architecture rtl of gc0308_live_hdmi_top is
     signal tmds_control : std_logic_vector(1 downto 0);
     signal symbol_red, symbol_green, symbol_blue : std_logic_vector(9 downto 0);
 begin
-    board_enable <= key2_n and video_lock and memory_lock;
-    u_board_reset : entity work.reset_release port map (clk24, board_enable, board_run);
     u_video_pll : video_pll port map (clk126, open, video_lock, clk27);
     u_memory_pll : hyperram_pll port map (clk96, memory_lock, clk24, clk8_ext);
 
-    clocks_ready <= board_run;
-    memory_ready <= clocks_ready and init_calib;
-    u_divide_pixel : Gowin_CLKDIV port map (pixel_clk, clk126, clocks_ready);
-    u_ctrl_reset : entity work.reset_release port map (clk24, clocks_ready, ctrl_rst_n);
+    -- S2 holds the camera and memory session in reset. Releasing it runs
+    -- SCCB from the start. HDMI sync depends only on the onboard PLL.
+    session_enable <= key2_n and video_lock and memory_lock;
+    u_board_reset : entity work.reset_release port map (clk24, session_enable, session_run);
+    memory_ready <= session_run and init_calib;
+    u_divide_pixel : Gowin_CLKDIV port map (pixel_clk, clk126, video_lock);
+    u_video_reset : entity work.reset_release port map (pixel_clk, video_lock, pixel_rst_n);
+    u_ctrl_reset : entity work.reset_release port map (clk24, session_run, ctrl_rst_n);
     capture_allow <= camera_ready and memory_ready;
     u_source_reset : entity work.reset_release port map (cam_pclk, capture_allow, source_rst_n);
     u_memory_reset : entity work.reset_release port map (user_clk, memory_ready, memory_rst_n);
-    u_video_reset : entity work.reset_release port map (pixel_clk, clocks_ready, pixel_rst_n);
+    u_replay_reset : entity work.reset_release port map (pixel_clk, memory_ready, replay_rst_n);
 
     -- XCLK drives the sensor and its SCCB controller. The DVP data path
     -- samples only the PCLK physically returned by the sensor.
@@ -108,7 +110,8 @@ begin
     end process;
 
     u_pipeline : entity work.camera_hdmi_pipeline
-        generic map (G_INPUT_FIFO_BITS => 11, G_REQUIRE_COMPLETE => true)
+        generic map (G_INPUT_FIFO_BITS => 11, G_REQUIRE_COMPLETE => true,
+                     G_BACKGROUND_RGB => x"00FF00")
         port map (
             source_clk => cam_pclk, mem_clk => user_clk, pixel_clk => pixel_clk,
             source_rst_n => source_rst_n, mem_rst_n => memory_rst_n, pixel_rst_n => pixel_rst_n,
@@ -119,12 +122,12 @@ begin
             video_de_o => video_de, video_hs_o => video_hs, video_vs_o => video_vs,
             offered_frames_o => open, skipped_frames_o => open, written_frames_o => open,
             shown_frames_o => open, source_fault_o => open,
-            mem_fault_o => open, video_fault_o => open
+            mem_fault_o => open, video_fault_o => open, replay_rst_n_i => replay_rst_n
         );
 
     u_hyperram : HyperRAM_Memory_Interface_Top
         port map (
-            clk => clk24, memory_clk => clk96, pll_lock => memory_lock, rst_n => clocks_ready,
+            clk => clk24, memory_clk => clk96, pll_lock => memory_lock, rst_n => session_run,
             O_hpram_ck => O_hpram_ck, O_hpram_ck_n => O_hpram_ck_n,
             IO_hpram_dq => IO_hpram_dq, IO_hpram_rwds => IO_hpram_rwds,
             O_hpram_cs_n => O_hpram_cs_n, O_hpram_reset_n => O_hpram_reset_n,

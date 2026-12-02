@@ -8,7 +8,8 @@ entity tb_synthetic_camera_hdmi is
         G_RUN_FRAMES  : positive := 12;
         G_READ_DELAY  : natural := 9;
         G_FAST_DVP : boolean := false;
-        G_LIVE_MODE : boolean := false
+        G_LIVE_MODE : boolean := false;
+        G_VERIFY_RESTART : boolean := false
     );
 end entity;
 
@@ -29,6 +30,12 @@ architecture test of tb_synthetic_camera_hdmi is
         if G_LIVE_MODE then return 11; else return 10; end if;
     end function;
 
+    function background_rgb return std_logic_vector is
+    begin
+        if G_LIVE_MODE then return x"00FF00"; else return x"000000"; end if;
+    end function;
+
+    constant C_BACKGROUND : std_logic_vector(23 downto 0) := background_rgb;
     constant C_FRAME_PERIOD : positive := 800000 * dvp_scale;
     constant C_HALF_DVP_PERIOD : time := 20832 ps / dvp_scale;
     constant C_LINE_CLOCKS : positive := 1600 * dvp_scale;
@@ -36,6 +43,9 @@ architecture test of tb_synthetic_camera_hdmi is
     signal running : boolean := true;
     signal source_clk, mem_clk, pix_clk : std_logic := '0';
     signal source_rst_n, memory_rst_n, pixel_rst_n, source_run : std_logic := '0';
+    signal initial_memory_rst_n, initial_source_rst_n : std_logic := '0';
+    signal session_n : std_logic := '1';
+    signal replay_rst_n, restart_requested : std_logic := '0';
     signal vsync, href, new_pattern, enable : std_logic;
     signal dvp_byte : std_logic_vector(7 downto 0);
     signal address : std_logic_vector(21 downto 0);
@@ -90,32 +100,50 @@ architecture test of tb_synthetic_camera_hdmi is
         return result;
     end function;
 begin
+    assert not G_VERIFY_RESTART or G_LIVE_MODE severity failure;
     -- Exact 24:48:25.2 frequency ratios at picosecond precision. Start the
     -- domains at unrelated phases to exercise the CDCs.
     source_clk <= not source_clk after C_HALF_DVP_PERIOD when running else '0';
     mem_clk <= not mem_clk after 10416 ps when running else '0';
     pix_clk <= not pix_clk after 19840 ps when running else '0';
     pixel_rst_n <= '1' after 235 ns;
-    memory_rst_n <= '1' after G_START_DELAY;
-    source_rst_n <= '1' after G_START_DELAY + 123 ns;
+    initial_memory_rst_n <= '1' after G_START_DELAY;
+    initial_source_rst_n <= '1' after G_START_DELAY + 123 ns;
+    memory_rst_n <= initial_memory_rst_n and session_n;
+    source_rst_n <= initial_source_rst_n and session_n;
+    replay_rst_n <= memory_rst_n when G_LIVE_MODE else '1';
 
-    process
+    process(source_clk, source_rst_n)
     begin
-        wait until enable = '1' and source_rst_n = '1';
-        wait until rising_edge(source_clk);
-        source_run <= '1';
-        wait;
+        if source_rst_n = '0' then
+            source_run <= '0';
+        elsif rising_edge(source_clk) then
+            source_run <= source_run or enable;
+        end if;
     end process;
+
+    restart_session : if G_VERIFY_RESTART generate
+        process
+        begin
+            wait until restart_requested = '1';
+            session_n <= '0';
+            wait for 3 ms;
+            session_n <= '1';
+            wait;
+        end process;
+    end generate;
 
     u_pattern : entity work.gc0308_test_pattern
         generic map (G_LINE_CLOCKS => C_LINE_CLOCKS)
         port map (source_clk, source_run, vsync, href, dvp_byte, new_pattern);
     u_pipeline : entity work.camera_hdmi_pipeline
-        generic map (G_INPUT_FIFO_BITS => fifo_address_bits, G_REQUIRE_COMPLETE => G_LIVE_MODE)
+        generic map (G_INPUT_FIFO_BITS => fifo_address_bits, G_REQUIRE_COMPLETE => G_LIVE_MODE,
+                     G_BACKGROUND_RGB => C_BACKGROUND)
         port map (
             source_clk, mem_clk, pix_clk, source_rst_n, memory_rst_n, pixel_rst_n,
             vsync, href, dvp_byte, enable, address, cmd, cmd_en, wr_word, rd_word, rd_valid,
-            video, de, hs, vs, offered, skipped, written, shown, source_fault, mem_fault, video_fault
+            video, de, hs, vs, offered, skipped, written, shown, source_fault, mem_fault, video_fault,
+            replay_rst_n
         );
     tmds_control <= vs & hs;
     u_blue : entity work.svo_tmds
@@ -131,7 +159,9 @@ begin
     begin
         if rising_edge(source_clk) then
             assert href /= '1' or vsync = '1' report "HREF outside VSYNC" severity failure;
-            if new_pattern = '1' then
+            if source_rst_n = '0' then
+                first := true;
+            elsif new_pattern = '1' then
                 if not first then
                     assert elapsed = C_FRAME_PERIOD report "Source frame rate is not 30 Hz"
                         severity failure;
@@ -145,7 +175,7 @@ begin
 
     -- User-port behavioral model for IPUG944 BL32. Sample the first write word
     -- with the command and return reads with variable latency and beat gaps.
-    process(mem_clk)
+    process(mem_clk, memory_rst_n)
         type memory_t is array (0 to C_WORDS * C_SLOTS - 1) of std_logic_vector(31 downto 0);
         type ids_t is array (0 to C_SLOTS - 1) of integer;
         variable memory : memory_t;
@@ -158,7 +188,19 @@ begin
         variable insert_gap : boolean := false;
         variable wanted : std_logic_vector(31 downto 0);
     begin
-        if rising_edge(mem_clk) and memory_rst_n = '1' then
+        if memory_rst_n = '0' then
+            rd_valid <= '0';
+            committed := (others => -1);
+            cycle := 0;
+            last_command := 0;
+            command_count := 0;
+            read_left := 0;
+            write_left := 0;
+            pending_delay := 0;
+            write_frame := 0;
+            write_burst := 0;
+            read_burst := 0;
+        elsif rising_edge(mem_clk) then
             cycle := cycle + 1;
             rd_valid <= '0';
             assert source_fault = '0' and mem_fault = '0'
@@ -245,12 +287,20 @@ begin
             assert (hs = '0') = (x >= 656 and x < 752) report "HS timing" severity failure;
             assert (vs = '0') = (y >= 490 and y < 492) report "VS timing" severity failure;
 
-            if x = 1 and y = 0 and not real_frame and video /= x"000000" then
+            if replay_rst_n = '0' then
+                real_frame := false;
+                replay_count := 0;
+            elsif y = 0 and de = '1' and not real_frame and video /= C_BACKGROUND then
+                if G_LIVE_MODE then
+                    assert x = 0 report "Camera picture did not start at the raster boundary"
+                        severity failure;
+                end if;
                 real_frame := true;
             end if;
-            if x = 8 and y = 0 and not real_frame and video /= x"000000" then
-                -- Frame zero has a black marker covering its first 8 pixels.
-                real_frame := true;
+            if G_VERIFY_RESTART and restart_requested = '0' and real_frame and
+               x = 127 and y = 4 then
+                restart_requested <= '1';
+                report "Restarting the camera/memory session during active video";
             end if;
             if real_frame and de = '1' then
                 wanted := expand(expected_pixel(replay_count / 2, x, y));
@@ -258,8 +308,11 @@ begin
                     report "Wrong HDMI RGB or frame cadence at replay " & integer'image(replay_count) &
                            ", x=" & integer'image(x) & ", y=" & integer'image(y)
                     severity failure;
-            elsif not real_frame then
-                assert video = x"000000" report "Raster started on a partial frame" severity failure;
+            elsif de = '1' then
+                assert video = C_BACKGROUND report "Wrong background or a partial frame"
+                    severity failure;
+            else
+                assert video = x"000000" report "Pixel data leaked into blanking" severity failure;
             end if;
 
             if startup_checks >= 3 then
@@ -291,6 +344,8 @@ begin
                                    " through two HDMI scans";
                         end if;
                         if replay_count = G_RUN_FRAMES then
+                            assert not G_VERIFY_RESTART or restart_requested = '1'
+                                report "Restart was not exercised" severity failure;
                             assert shown = G_RUN_FRAMES and skipped = 0 and
                                    offered >= written and offered <= written + 1 and
                                    written >= G_RUN_FRAMES / 2
@@ -311,7 +366,7 @@ begin
 
     process
     begin
-        wait for G_START_DELAY + (G_RUN_FRAMES + 5) * 17 ms;
+        wait for G_START_DELAY + (G_RUN_FRAMES + 9) * 17 ms;
         assert not running report "Timeout waiting for complete displayed frames" severity failure;
         wait;
     end process;

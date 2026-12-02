@@ -7,7 +7,8 @@ use ieee.numeric_std.all;
 entity camera_hdmi_pipeline is
     generic (
         G_INPUT_FIFO_BITS : positive := 10;
-        G_REQUIRE_COMPLETE : boolean := false
+        G_REQUIRE_COMPLETE : boolean := false;
+        G_BACKGROUND_RGB : std_logic_vector(23 downto 0) := x"000000"
     );
     port (
         source_clk, mem_clk, pixel_clk : in  std_logic;
@@ -27,7 +28,8 @@ entity camera_hdmi_pipeline is
 
         offered_frames_o, skipped_frames_o, written_frames_o, shown_frames_o :
                                   out unsigned(7 downto 0);
-        source_fault_o, mem_fault_o, video_fault_o : out std_logic
+        source_fault_o, mem_fault_o, video_fault_o : out std_logic;
+        replay_rst_n_i          : in std_logic := '1'
     );
 end entity;
 
@@ -56,6 +58,7 @@ architecture rtl of camera_hdmi_pipeline is
     signal reader_data : word_t;
     signal arb_busy, arb_error, slot_error : std_logic;
 
+    signal stream_rst_n : std_logic;
     signal stream_start : std_logic := '0';
     signal stream_running : std_logic := '0';
     signal stream_rgb : std_logic_vector(23 downto 0);
@@ -69,6 +72,8 @@ architecture rtl of camera_hdmi_pipeline is
     attribute syn_keep : integer;
     attribute syn_keep of offered_frames, skipped_frames, written_frames, shown_frames : signal is 1;
 begin
+    -- Keep HDMI timing alive when the camera/memory session resets.
+    stream_rst_n <= pixel_rst_n and replay_rst_n_i;
     source_enable_o <= capture_enable_sync;
     source_fault_o <= overflow or malformed or skipped_any;
     mem_fault_o <= reader_error or arb_error or slot_error or padded_frame;
@@ -137,10 +142,10 @@ begin
         bad_end_mem <= '0';
     end generate;
     u_replay_done : entity work.pulse_toggle_cdc
-        port map (pixel_clk, pixel_rst_n, stream_done, mem_clk, mem_rst_n, replay_done_mem);
+        port map (pixel_clk, stream_rst_n, stream_done, mem_clk, mem_rst_n, replay_done_mem);
 
     u_prepare : entity work.pulse_toggle_cdc
-        port map (pixel_clk, pixel_rst_n, prepare, mem_clk, mem_rst_n, prepare_mem);
+        port map (pixel_clk, stream_rst_n, prepare, mem_clk, mem_rst_n, prepare_mem);
 
     u_slots : entity work.frame_slot_controller
         port map (
@@ -206,14 +211,14 @@ begin
         port map (
             wr_clk => mem_clk, wr_rst_n => mem_rst_n, wr_en_i => output_write,
             wr_data_i => output_word, wr_full_o => output_full, wr_level_o => output_wr_level,
-            rd_clk => pixel_clk, rd_rst_n => pixel_rst_n, rd_en_i => output_read,
+            rd_clk => pixel_clk, rd_rst_n => stream_rst_n, rd_en_i => output_read,
             rd_data_o => output_data, rd_valid_o => output_valid, rd_empty_o => output_empty,
             rd_level_o => output_rd_level
         );
 
-    process(pixel_clk, pixel_rst_n)
+    process(pixel_clk, stream_rst_n)
     begin
-        if pixel_rst_n = '0' then
+        if stream_rst_n = '0' then
             stream_start <= '0';
             stream_running <= '0';
             shown_frames <= (others => '0');
@@ -233,7 +238,7 @@ begin
 
     u_pixels : entity work.rgb565_fifo_stream
         port map (
-            clk => pixel_clk, rst_n => pixel_rst_n, frame_start_i => stream_start,
+            clk => pixel_clk, rst_n => stream_rst_n, frame_start_i => stream_start,
             fifo_empty_i => output_empty, fifo_rd_en_o => output_read,
             fifo_data_i => output_data, fifo_valid_i => output_valid,
             pixel_valid_o => stream_valid, pixel_ready_i => stream_ready,
@@ -242,11 +247,13 @@ begin
         );
 
     u_raster : entity work.hdmi_vga_raster
+        generic map (G_BACKGROUND_RGB => G_BACKGROUND_RGB)
         port map (
             clk => pixel_clk, rst_n => pixel_rst_n, pixel_i => stream_rgb,
             pixel_valid_i => stream_valid, pixel_first_i => stream_first,
             pixel_ready_o => stream_ready, stream_end_i => stream_done, rgb_o => video_data_o,
             de_o => video_de_o, hs_o => video_hs_o, vs_o => video_vs_o,
-            prepare_o => prepare, frame_shown_o => shown, underflow_o => underflow
+            prepare_o => prepare, frame_shown_o => shown, underflow_o => underflow,
+            stream_rst_n_i => stream_rst_n
         );
 end architecture;

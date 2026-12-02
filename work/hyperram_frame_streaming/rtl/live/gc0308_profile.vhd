@@ -8,6 +8,7 @@ package gc0308_profile is
         data : std_logic_vector(7 downto 0);
     end record;
     type reg_table_t is array (natural range <>) of reg_pair_t;
+    constant C_RGB565_MODE : byte_t := x"A6"; -- P0:0x24[4:0] = 0x06, high byte first
 
     -- Baseline ISP/analog tuning from the project's original GC0308 setup.
     -- The pilot keeps its 640x480 window and starts with an 800-unit row.
@@ -23,7 +24,7 @@ package gc0308_profile is
         (x"18", x"44"), (x"19", x"44"), (x"1A", x"2A"), (x"1B", x"00"),
         (x"1C", x"49"), (x"1D", x"9A"), (x"1E", x"61"), (x"1F", x"01"),
         (x"20", x"7F"), (x"21", x"FA"), (x"22", x"57"),
-        (x"24", x"A6"), (x"26", x"33"), (x"28", x"00"),
+        (x"24", C_RGB565_MODE), (x"26", x"33"), (x"28", x"00"),
         (x"29", x"83"), (x"2E", x"00"),
         (x"2D", x"0A"), (x"2F", x"01"),
         (x"30", x"F7"), (x"31", x"50"), (x"32", x"00"),
@@ -98,7 +99,7 @@ package gc0308_profile is
         (x"09", x"01"), (x"0A", x"E8"), (x"0B", x"02"), (x"0C", x"88"),
         (x"0D", x"02"), (x"0E", x"02"), (x"12", x"2A"), (x"13", x"00"),
         (x"14", x"10"), (x"15", x"0A"), (x"1F", x"01"),
-        (x"24", x"A6"), (x"25", x"0F"), (x"26", x"33"), (x"28", x"00"),
+        (x"24", C_RGB565_MODE), (x"25", x"0F"), (x"26", x"33"), (x"28", x"00"),
         (x"29", x"83"), (x"2E", x"00"),
         (x"D2", x"10"), (x"03", x"00"), (x"04", x"F0")
     );
