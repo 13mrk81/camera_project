@@ -139,3 +139,98 @@ Validation status:
 - Added `sim/tb_svo_hdmi_pipeline.vhd` and `sim/README.md`. This simulation bypasses HyperRAM, PLL/CLKDIV IP, OSER10, and LVDS output primitives, and self-checks one full SVO raster plus all three parallel TMDS outputs.
 - The standalone test expects 400,000 raster tokens, 307,200 active pixels, 28,000 HSYNC-active tokens, and 3,200 VSYNC-active tokens for the current 800×500 mode.
 - GHDL is not installed in the current execution environment, so the new testbench has not been run here. The documented GHDL commands are ready for the user's local environment.
+
+## 2026-12-02 — Continuous synthetic camera to HDMI
+
+### Baseline and source review
+
+- Started from `work/hyperram-frame-streaming` at `775d177`. Its working test
+  top captured one synthetic frame and used an 800×500 raster. The older
+  `fix/tangnano4k-two-pll-frame-replay` branch at `a039ef9` supplied the
+  continuous HyperRAM scheduler, read path, FIFO and board pin references.
+- Compared the HyperRAM wrapper against the original `gowin_cameradrive` file.
+  Both have SHA-256
+  `b737194f44db8f6cc6011df54700f76ee8508c3816d02a4a01f55ffecb55cc6d`.
+  The released project contains a byte-identical copy so it opens standalone.
+- Read GalaxyCore's GC0308 timing and output-format sections and the repo's
+  GC0308 register settings. Implemented the repo's active-high sync
+  convention with MSB-first RGB565 and falling-edge data launch.
+  [GC0308 datasheet, sections 4 and 5](https://www.min.at/prinz/fp-content/attachs/GC0308.pdf).
+- Reviewed the Tang Nano 4K board schematic and examples. Pin 45 is the
+  onboard 27 MHz oscillator. Pin 35 is HDMI lane 2+, and pin 10 is the LED.
+  Used the official four differential pairs and OSER10 data-lane arrangement.
+  [Sipeed board documentation](https://wiki.sipeed.com/hardware/en/tang/Tang-Nano-4K/Nano-4K.html),
+  [HDMI constraints](https://github.com/sipeed/TangNano-4K-example/blob/main/hdmi_720p/src/hdmi.cst).
+- Reviewed reports of Tang Nano HDMI signal errors in a community hardware
+  reproducer. Its tests motivated keeping the lower 25.2 MHz pixel rate.
+  VGA uses the usual 800×525 raster and 16/96/48 horizontal and 10/2/33
+  vertical front porch/sync/back porch.
+  [Tang Nano video stress reproducer](https://github.com/juj/gowin_flipflop_drainer/),
+  [Project F display controller](https://github.com/projf/display_controller).
+- Checked the IP command interval, eight-beat BL32 payload and 1:2 user clock
+  against Gowin IPUG944. Infineon's support discussion illustrates how long
+  transactions interfere with internal refresh. The existing fixed-length
+  bursts are kept, with a 21-cycle command guard for the 19-cycle minimum.
+  [Gowin HyperRAM user guide](https://cdn.gowinsemi.com.cn/IPUG944E.pdf),
+  [Infineon HyperRAM refresh discussion](https://community.infineon.com/t5/Hyper-RAM/Collision-between-read-write-operation-and-refresh-operation-for-HyperRAM/td-p/769490).
+
+### Implementation decisions
+
+- The final project boots automatically so the TV image can be checked
+  immediately after programming. KEY2 resets and restarts the pipeline.
+  The old one-frame project remains available for comparison.
+- A 27 MHz → 126 MHz PLL uses a 9 MHz PFD. The PLLVR divide-by-three output
+  supplies 42 MHz to the second PLL. The second PLL uses a 6 MHz PFD to
+  produce the original 96 MHz memory clock and its 24 MHz reference. The
+  42 MHz intermediate preserves PFD margin over direct 27→96 MHz conversion
+  at the device's 3 MHz nominal minimum. Pixel clock is 126 MHz / 5.
+  [Gowin PLL limits](https://www.gowinsemi.com/upload/database_doc/1807/document/684c55d26c6dd.pdf).
+- Replaced one-shot capture with a periodic DVP source and frame-admission
+  gate. The source continues across a rejected or truncated frame. The
+  writer counts actual words drained, pads missing words and commits only
+  after the last HyperRAM transaction can retire.
+- Reworked the slot scheduler to deliver committed frames in capture order,
+  keep a display slot available for replay, and select the next slot at the
+  same point in vertical blanking on every scan. Separated raster timing
+  from stream readiness. The serializer now consumes each low-half pixel
+  exactly once even when the next FIFO word is delayed.
+- At 640×480, 30 RGB565 writes and 60 replays require 55.296 MB/s of payload.
+  The 21-cycle guard permits up to 73.143 MB/s before additional response
+  stalls or arbitration idle time. Read reservation plus FIFO prefetch absorbs
+  row-level contention.
+- The initial P&R succeeded but reported phase-based CDC violations and a
+  setup violation in the IP's DLL-calibration path. Wrote explicit clock
+  constraints, bounded application CDC data delays at 16 ns, and excluded
+  their inapplicable hold checks. Kept timing analysis of the vendor DLL
+  path enabled. Compared the Gowin placement and routing algorithms and
+  selected placement 0 with routing 1 for the best minimum margin across
+  setup, hold, recovery and removal among the passing candidates. The IP's
+  timing checks stayed enabled.
+  [Gowin timing constraints guide](https://cdn.gowinsemi.com.cn/SUG940E.pdf).
+
+
+### Validation results
+
+- GHDL 5.0.1 completed the default full-resolution test. It checked 12 VGA
+  scans containing six distinct source frames, two scans per source frame.
+  Every active RGB pixel and decoded parallel TMDS symbol was checked. The
+  scoreboard also checked the 800,000-clock source frame period, HyperRAM
+  write data, address order, 21-cycle command spacing and slot ownership
+  through wraparound. It recorded zero skipped frames and zero faults.
+- The second GHDL run delayed startup by 11 ms and increased the modeled
+  read latency, including occasional response gaps. All eight scans passed.
+  The dedicated fault test confirmed input overflow clipping, zero padding,
+  skipping an unreserved frame, and capturing the next frame.
+- Gowin EDA V1.9.11.03 Education rebuilt the standalone project for
+  GW1NSR-LV4CQN48PC6/I5 with placement 0 and routing 1. Synthesis, routing
+  and bitstream generation completed. The timing report shows zero setup
+  and hold violations. Worst reported slacks in nanoseconds are
+  setup 0.158, hold 0.479,
+  recovery 0.342 and removal 1.328.
+- Confirmed the report lists 126 MHz serializer, 96 MHz memory, 48 MHz
+  user, 25.2 MHz pixel and 24 MHz source clock domains. The pin report
+  assigns all four HDMI pairs and the internal HyperRAM connections.
+- Bitstream SHA-256 `899343d283a08479832632be55df43afe7cd7121ce0f5d6e690a5dc19f00bf89`.
+- The delivered archive includes the Gowin build and timing reports and
+  both simulation logs. Board programming, physical HyperRAM calibration
+  and TV lock remain to be verified on a Tang Nano 4K.

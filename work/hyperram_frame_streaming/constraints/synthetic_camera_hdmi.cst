@@ -1,0 +1,17 @@
+// Sipeed Tang Nano 4K. Pin 45 is the onboard 27 MHz oscillator.
+IO_LOC "clk27" 45;
+IO_PORT "clk27" IO_TYPE=LVCMOS33 PULL_MODE=NONE;
+IO_LOC "key2_n" 15;
+IO_PORT "key2_n" IO_TYPE=LVCMOS18 PULL_MODE=NONE;
+IO_LOC "led_n" 10;
+IO_PORT "led_n" IO_TYPE=LVCMOS33 PULL_MODE=NONE DRIVE=8;
+
+// The paired sites and their TLVDS buffers use the Sipeed reference pinout.
+IO_LOC "tmds_clk_p" 28,27;
+IO_PORT "tmds_clk_p" PULL_MODE=NONE;
+IO_LOC "tmds_data_p[0]" 30,29;
+IO_PORT "tmds_data_p[0]" PULL_MODE=NONE;
+IO_LOC "tmds_data_p[1]" 32,31;
+IO_PORT "tmds_data_p[1]" PULL_MODE=NONE;
+IO_LOC "tmds_data_p[2]" 35,34;
+IO_PORT "tmds_data_p[2]" PULL_MODE=NONE;

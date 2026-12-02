@@ -1,5 +1,9 @@
 # HDMI output setup — Tang Nano 4K
 
+Historical notes for the one-frame baseline. The buildable continuous test is
+[synthetic_camera_hdmi.gprj](synthetic_camera_hdmi.gprj), described in
+[README.md](README.md).
+
 ## RTL output path
 
 `svo_enc` generates raster timing and RGB888 pixels. Three `svo_tmds` instances encode red, green, and blue into 10-bit TMDS symbols. `hdmi_tmds_output` then:

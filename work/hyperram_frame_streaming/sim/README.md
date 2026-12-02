@@ -1,4 +1,19 @@
-# Simulation strategy
+# Simulation
+
+Run `./sim/run.sh` with GHDL 5 or a compatible version. The tests verify the
+full DVP → ingress FIFO → HyperRAM user port → egress FIFO → pixel timing
+→ parallel TMDS path, and the behavior after an input frame is clipped or
+skipped. Example with different reset phase and longer read response latency:
+
+```sh
+./sim/run.sh -gG_START_DELAY_US=11000 -gG_RUN_FRAMES=8 -gG_READ_DELAY=12
+```
+
+The testbench uses the vendor's BL32 command and response contract. The
+Gowin physical SRAM and TMDS serializer are verified by the Gowin build.
+Hardware link behavior is verified by programming the board.
+
+## Earlier standalone SVO baseline
 
 ## 1. HDMI raster + TMDS unit simulation
 
