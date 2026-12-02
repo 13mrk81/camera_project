@@ -28,8 +28,8 @@ The project includes the camera capture path, RGB565 packing, asynchronous FIFO,
 ## Live GC0308 HDMI project
 
 The live Tang Nano 4K project configures and verifies the GC0308 before
-streaming VGA RGB565 through HyperRAM. See the [P3 direct capture guide](work/hyperram_frame_streaming/DIRECT_HDMI.md)
-and download the [standalone release ZIP](archives/tang_nano_4k_gc0308_direct_hdmi.zip).
+streaming VGA RGB565 through HyperRAM. See the [external 8 MHz capture guide](work/hyperram_frame_streaming/EXTERNAL_8MHZ.md)
+and download the [standalone release ZIP](archives/tang_nano_4k_gc0308_ext8_hdmi.zip).
 
 ## Synthetic camera HDMI project
 

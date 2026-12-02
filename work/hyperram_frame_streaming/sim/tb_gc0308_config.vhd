@@ -194,8 +194,13 @@ begin
             final_vblank := to_integer(unsigned(p0(16#0F#)(7 downto 4))) * 256 +
                             to_integer(unsigned(p0(16#02#)));
             if G_DIRECT then
-                assert final_hblank = 906 and final_vblank = 12 and checked_timing_reads = 3
+                assert final_hblank = 906 and final_vblank = 12
                     report "Wrong fixed blanking profile" severity failure;
+                if G_INJECT_ERRORS then
+                    assert checked_timing_reads = 6 severity failure;
+                else
+                    assert checked_timing_reads = 3 severity failure;
+                end if;
             else
                 assert final_hblank = (1600 / G_ROW_SCALE) - 694 and final_vblank = 12
                     report "Wrong measured blanking profile" severity failure;

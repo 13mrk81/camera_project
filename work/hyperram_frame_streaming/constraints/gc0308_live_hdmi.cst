@@ -3,8 +3,9 @@ IO_LOC "clk27" 45;
 IO_PORT "clk27" IO_TYPE=LVCMOS33 PULL_MODE=NONE;
 IO_LOC "key2_n" 15;
 IO_PORT "key2_n" IO_TYPE=LVCMOS18 PULL_MODE=NONE;
-IO_LOC "led_n" 10;
-IO_PORT "led_n" IO_TYPE=LVCMOS33 PULL_MODE=NONE DRIVE=8;
+// External oscillator on the former MODE/LED pin.
+IO_LOC "clk8_ext" 10;
+IO_PORT "clk8_ext" IO_TYPE=LVCMOS33 PULL_MODE=NONE;
 
 // The paired sites and their TLVDS buffers use the Sipeed reference pinout.
 IO_LOC "tmds_clk_p" 28,27;

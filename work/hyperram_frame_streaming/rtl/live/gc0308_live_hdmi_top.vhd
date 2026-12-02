@@ -4,8 +4,7 @@ use ieee.numeric_std.all;
 
 entity gc0308_live_hdmi_top is
     port (
-        clk27, key2_n          : in    std_logic;
-        led_n                  : out   std_logic;
+        clk27, clk8_ext, key2_n          : in    std_logic;
         cam_xclk               : out   std_logic;
         cam_scl, cam_sda       : inout std_logic;
         cam_pclk, cam_vsync, cam_href : in std_logic;
@@ -54,12 +53,11 @@ architecture rtl of gc0308_live_hdmi_top is
         );
     end component;
 
-    signal clk126, clk42, clk96, clk24, pixel_clk, user_clk : std_logic;
+    signal clk126, clk96, clk24, pixel_clk, user_clk : std_logic;
     signal board_enable, board_run, video_lock, memory_lock : std_logic;
     signal clocks_ready, memory_ready : std_logic;
     signal source_rst_n, memory_rst_n, pixel_rst_n, phy_reset : std_logic;
-    signal ctrl_rst_n, camera_ready, capture_allow, camera_fault : std_logic;
-    signal camera_fault_pixel : std_logic_vector(1 downto 0) := "00";
+    signal ctrl_rst_n, camera_ready, capture_allow : std_logic;
     signal dvp_vsync, dvp_href : std_logic;
     signal dvp_data : std_logic_vector(7 downto 0);
 
@@ -71,18 +69,13 @@ architecture rtl of gc0308_live_hdmi_top is
     signal video_de, video_hs, video_vs : std_logic;
     signal tmds_control : std_logic_vector(1 downto 0);
     signal symbol_red, symbol_green, symbol_blue : std_logic_vector(9 downto 0);
-    signal source_fault, memory_fault, video_fault : std_logic;
-    signal source_fault_pixel, memory_fault_pixel : std_logic_vector(1 downto 0) := "00";
-    signal shown_frames : unsigned(7 downto 0);
-    attribute async_reg : string;
-    attribute async_reg of source_fault_pixel, memory_fault_pixel, camera_fault_pixel : signal is "true";
 begin
-    board_enable <= key2_n and video_lock;
-    u_board_reset : entity work.reset_release port map (clk42, board_enable, board_run);
-    u_video_pll : video_pll port map (clk126, clk42, video_lock, clk27);
-    u_memory_pll : hyperram_pll port map (clk96, memory_lock, clk24, clk42);
+    board_enable <= key2_n and video_lock and memory_lock;
+    u_board_reset : entity work.reset_release port map (clk24, board_enable, board_run);
+    u_video_pll : video_pll port map (clk126, open, video_lock, clk27);
+    u_memory_pll : hyperram_pll port map (clk96, memory_lock, clk24, clk8_ext);
 
-    clocks_ready <= board_run and memory_lock;
+    clocks_ready <= board_run;
     memory_ready <= clocks_ready and init_calib;
     u_divide_pixel : Gowin_CLKDIV port map (pixel_clk, clk126, clocks_ready);
     u_ctrl_reset : entity work.reset_release port map (clk24, clocks_ready, ctrl_rst_n);
@@ -99,7 +92,7 @@ begin
         port map (
             clk => clk24, rst_n => ctrl_rst_n, cam_vsync => cam_vsync,
             cam_href => cam_href, cam_scl => cam_scl, cam_sda => cam_sda,
-            ready_o => camera_ready, fault_o => camera_fault,
+            ready_o => camera_ready, fault_o => open,
             fault_code_o => open, frame_ticks_o => open
         );
 
@@ -125,8 +118,8 @@ begin
             mem_rd_valid_i => mem_rd_valid, video_data_o => video_rgb,
             video_de_o => video_de, video_hs_o => video_hs, video_vs_o => video_vs,
             offered_frames_o => open, skipped_frames_o => open, written_frames_o => open,
-            shown_frames_o => shown_frames, source_fault_o => source_fault,
-            mem_fault_o => memory_fault, video_fault_o => video_fault
+            shown_frames_o => open, source_fault_o => open,
+            mem_fault_o => open, video_fault_o => open
         );
 
     u_hyperram : HyperRAM_Memory_Interface_Top
@@ -153,21 +146,4 @@ begin
         port map (pixel_clk, clk126, phy_reset, symbol_blue, symbol_green, symbol_red,
                   tmds_clk_p, tmds_clk_n, tmds_data_p, tmds_data_n);
 
-    process(pixel_clk, pixel_rst_n)
-    begin
-        if pixel_rst_n = '0' then
-            source_fault_pixel <= "00";
-            memory_fault_pixel <= "00";
-            camera_fault_pixel <= "00";
-        elsif rising_edge(pixel_clk) then
-            source_fault_pixel <= source_fault_pixel(0) & source_fault;
-            memory_fault_pixel <= memory_fault_pixel(0) & memory_fault;
-            camera_fault_pixel <= camera_fault_pixel(0) & camera_fault;
-        end if;
-    end process;
-
-    -- DS3 lights when the pin is high. The status net is steady high
-    -- during startup, oscillates during replay and is driven low on a fault.
-    led_n <= not (shown_frames(4) or source_fault_pixel(1) or
-                  memory_fault_pixel(1) or camera_fault_pixel(1) or video_fault);
 end architecture;

@@ -6,7 +6,7 @@
 //Device: GW1NSR-4C
 //Created Time: Sun Nov 29 00:26:35 2026
 
-// 42 / 7 * 16 = 96 MHz (6 MHz PFD, 768 MHz VCO). CLKOUTD /4 = 24 MHz.
+// 8 * 12 = 96 MHz (8 MHz PFD, 768 MHz VCO). CLKOUTD /4 = 24 MHz.
 module hyperram_pll (clkout, lock, clkoutd, clkin);
 
 output clkout;
@@ -41,11 +41,11 @@ PLLVR pllvr_inst (
     .VREN(gw_vcc)
 );
 
-defparam pllvr_inst.FCLKIN = "42";
+defparam pllvr_inst.FCLKIN = "8";
 defparam pllvr_inst.DYN_IDIV_SEL = "false";
-defparam pllvr_inst.IDIV_SEL = 6;
+defparam pllvr_inst.IDIV_SEL = 0;
 defparam pllvr_inst.DYN_FBDIV_SEL = "false";
-defparam pllvr_inst.FBDIV_SEL = 15;
+defparam pllvr_inst.FBDIV_SEL = 11;
 defparam pllvr_inst.DYN_ODIV_SEL = "false";
 defparam pllvr_inst.ODIV_SEL = 8;
 defparam pllvr_inst.PSDA_SEL = "0000";

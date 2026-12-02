@@ -1,9 +1,9 @@
 create_clock -name board_27 -period 37.037037 [get_ports {clk27}]
+create_clock -name camera_ref_8 -period 125 [get_ports {clk8_ext}]
 
-# Describe every stage of the PLL cascade with the actual division ratios.
+# Describe the independent HDMI and camera/memory PLL clocks.
 create_generated_clock -name serial_126 -source [get_ports {clk27}] -master_clock board_27 -multiply_by 14 -divide_by 3 [get_pins {u_video_pll/pllvr_inst/CLKOUT}]
-create_generated_clock -name pll_link_42 -source [get_ports {clk27}] -master_clock board_27 -multiply_by 14 -divide_by 9 [get_pins {u_video_pll/pllvr_inst/CLKOUTD3}]
-create_generated_clock -name memory_96 -source [get_pins {u_video_pll/pllvr_inst/CLKOUTD3}] -master_clock pll_link_42 -multiply_by 16 -divide_by 7 [get_pins {u_memory_pll/pllvr_inst/CLKOUT}]
+create_generated_clock -name memory_96 -source [get_ports {clk8_ext}] -master_clock camera_ref_8 -multiply_by 12 [get_pins {u_memory_pll/pllvr_inst/CLKOUT}]
 create_generated_clock -name source_24 -source [get_pins {u_memory_pll/pllvr_inst/CLKOUT}] -master_clock memory_96 -divide_by 4 [get_pins {u_memory_pll/pllvr_inst/CLKOUTD}]
 create_generated_clock -name pixel_25_2 -source [get_pins {u_video_pll/pllvr_inst/CLKOUT}] -master_clock serial_126 -divide_by 5 [get_pins {u_divide_pixel/clkdiv_inst/CLKOUT}]
 create_generated_clock -name memory_user_48 -source [get_pins {u_memory_pll/pllvr_inst/CLKOUT}] -master_clock memory_96 -divide_by 2 [get_pins {u_hyperram/u_hpram_top/clkdiv_s0/CLKOUT}]
@@ -21,13 +21,11 @@ set_max_delay -from [get_clocks {memory_user_48}] -to [get_clocks {camera_pclk}]
 set_max_delay -from [get_clocks {memory_user_48}] -to [get_clocks {pixel_25_2}] 16
 set_max_delay -from [get_clocks {pixel_25_2}] -to [get_clocks {memory_user_48}] 16
 set_max_delay -from [get_clocks {camera_pclk}] -to [get_clocks {pixel_25_2}] 16
-set_max_delay -from [get_clocks {source_24}] -to [get_clocks {pixel_25_2}] 16
 set_false_path -hold -from [get_clocks {camera_pclk}] -to [get_clocks {memory_user_48}]
 set_false_path -hold -from [get_clocks {memory_user_48}] -to [get_clocks {camera_pclk}]
 set_false_path -hold -from [get_clocks {memory_user_48}] -to [get_clocks {pixel_25_2}]
 set_false_path -hold -from [get_clocks {pixel_25_2}] -to [get_clocks {memory_user_48}]
 set_false_path -hold -from [get_clocks {camera_pclk}] -to [get_clocks {pixel_25_2}]
-set_false_path -hold -from [get_clocks {source_24}] -to [get_clocks {pixel_25_2}]
 
 # An independent low-rate monitor samples only the sync pins.
 set_max_delay -from [get_ports {cam_vsync cam_href}] -to [get_regs {u_camera/sync_*_0*}] 16
@@ -35,7 +33,9 @@ set_false_path -hold -from [get_ports {cam_vsync cam_href}] -to [get_regs {u_cam
 
 # These are the asynchronous assertion pins of the reset synchronizers.
 # Release to the functional registers is timed from each local clock.
-set_false_path -to [get_pins {u_memory_reset/stages_*/CLEAR u_source_reset/stages_*/CLEAR}]
+set_false_path -to [get_pins {u_memory_reset/stages_*/CLEAR u_source_reset/stages_*/CLEAR u_video_reset/stages_*/CLEAR}]
+
+set_false_path -to [get_pins {u_divide_pixel/clkdiv_inst/RESETN}]
 
 # Include design-wide timing as well as dedicated reports for DVP.
 report_timing -setup -max_paths 25
